@@ -59,6 +59,11 @@ $VPy = "$Root\.venv\Scripts\python.exe"
 & $VPy -m pip install -r "$Root\requirements.txt"
 if ($LASTEXITCODE -ne 0) { throw "pip install failed - see $Log" }
 
+# Make the ggt package (src\ggt) importable from this environment, e.g. ".venv\Scripts\python.exe -m ggt.voices".
+# A .pth file only adds a folder to sys.path; nothing is downloaded or installed.
+$Site = (& $VPy -c "import sysconfig; print(sysconfig.get_paths()['purelib'])").Trim()
+Set-Content -Path (Join-Path $Site "video_generator_src.pth") -Value "$Root\src" -Encoding ASCII
+
 Say "Installing Piper TTS (local neural voice engine)"
 & $VPy -m pip install piper-tts
 if ($LASTEXITCODE -ne 0) {

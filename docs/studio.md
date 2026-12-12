@@ -1,7 +1,7 @@
 # GeoGlobeTales Studio – upgrade notes (milestone 1)
 
 ## Launch
-- Double-click `run_app.bat` (unchanged). The dashboard now opens in **Studio** mode.
+- Double-click `run_app.bat`. The dashboard now opens in **Studio** mode.
 - `Engine` → *Studio (any topic, EN/FR/AR)* = new multi-category, multilingual pipeline.
   *Classic geography (English, maps)* = the original pipeline, untouched.
 - Live test matrix (needs Internet): `scripts\windows\run_studio_tests.bat` (add `--long` for the 5-minute landscape test).
@@ -10,7 +10,7 @@
 ## Install (nothing new to install)
 No new Python packages. Extra narrator voices are optional and free:
 - In the app: **⬇ Install voice…**, or
-  `.venv\Scripts\python.exe -m ggt.voices install fr_FR-gilles-low`
+  `.venv\Scripts\python.exe -m ggt.voices install fr_FR-gilles-low` (works after `setup.bat`, which makes `src\ggt` importable)
 - English: en_US-norman-medium / en_US-john-medium / en_GB-cori-high (public domain; already installed by setup.bat)
 - French: fr_FR-gilles-low (male, CC0 dataset), fr_FR-siwis-medium (female, CC BY 4.0 – credit added to the description automatically)
 - Arabic: ar_JO-kareem-medium (male) – **licence not stated on its model card**: the app warns before download.
@@ -49,16 +49,16 @@ No new Python packages. Extra narrator voices are optional and free:
 - Factual scripts are extractive: wording is encyclopedic; with Ollama installed it can be polished locally.
 - Translation EN→FR/AR needs Ollama (optional). Without it, the chosen language must have Wikipedia coverage.
 - Visual quality depends on what Wikimedia Commons has for the topic; there is no paid AI image/video generation.
-- Word-by-word subtitle highlighting is not implemented yet (milestone 2).
+- Word-by-word (karaoke) subtitle highlighting works for English and French; Arabic captions are highlighted per caption, not per word.
 - Piper "low" voices (French gilles) sound less natural than commercial voices.
 
 
 ## Creative upgrade (AI Creative Director + motion graphics)
 - **Production**: Hybrid Automatic (recommended), VOX-inspired Documentary, Creative Motion Graphics, Cinematic Documentary,
   Animated Explainer, or Classic Studio (photos only). **Intensity**: Minimal, Professional, Highly Dynamic, Cinematic Premium.
-- The Creative Director (`ggt/director.py`) chooses a technique for every visual beat and writes `creative_plan.md`
+- The Creative Director (`src/ggt/director.py`) chooses a technique for every visual beat and writes `creative_plan.md`
   (scene title, time, narration, visual concept, art direction, technique, camera, transition, sound, subtitles, render instructions).
-- Motion library (`ggt/render/motion.py`): KineticTitle, AnimatedCounter, TimelineReveal, DataChartReveal, AnimatedCallout,
+- Motion library (`src/ggt/render/motion.py`): KineticTitle, AnimatedCounter, TimelineReveal, DataChartReveal, AnimatedCallout,
   ImageParallax, SplitScreenComparison, ArchivalPaper, ParticleBackground (+ MapZoom, Ken Burns photos, transitions).
 - Numbers, years and labels on screen are copied from the sourced sentences or the image's own Commons title - never invented.
 - Rendered with the existing Python/FFmpeg engine in parallel on several CPU cores (no Remotion/Node install needed).

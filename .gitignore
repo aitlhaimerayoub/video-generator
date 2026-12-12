@@ -1,8 +1,46 @@
+# --- Runtime folders created by the app (never commit) ---
 output/
 data/
 logs/
-.venv/
 tools/
+
+# --- Python ---
+.venv/
+venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Media and large generated files ---
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.onnx
+*.zip
+*.part
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

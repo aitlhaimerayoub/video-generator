@@ -3,11 +3,13 @@
 import json, sys, tempfile
 from pathlib import Path
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ggt import story as ST, tts, config
 
 
+@pytest.mark.skipif(config.ffmpeg() is None, reason="FFmpeg not installed (narrate() filters audio with FFmpeg)")
 def test_narrate_fits_windows(monkeypatch):
     tmp = Path(tempfile.mkdtemp())
     monkeypatch.setattr(config, "VOICES_DIR", tmp)
