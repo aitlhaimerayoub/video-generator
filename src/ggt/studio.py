@@ -7,14 +7,13 @@ validation) and adds multilingual research, scripting, voices, photos and projec
 import datetime as dt
 import json
 import re
-import shutil
 import threading
 import time
 import traceback
 from pathlib import Path
 
 from . import config
-from .util import log, slugify, download_file
+from .util import log, download_file
 
 STAGES = [("analysis", "Topic analysis"), ("research", "Research"), ("factcheck", "Fact-checking"), ("script", "Script generation"),
           ("plan", "Scene planning"), ("visuals", "Visual preparation"), ("voice", "Voice generation"), ("subtitles", "Subtitle generation"),
@@ -130,7 +129,6 @@ def run(opts, callback=None, cancel_event=None):
                 world = World("50m")
             except Exception as e:  # noqa: BLE001
                 report["warnings"].append(f"map data unavailable: {e}")
-        need_research = not (o["script_mode"] == "user" and (an["is_fiction"] or o["fiction_ok"]))
         res = research_any(an, world, status=R.msg, want_images=True, max_pages=int(min(12, max(5, dur / 60 * 2))))
         (proj / "research.json").write_text(json.dumps({k: v for k, v in res.items() if k != "pages"} |
                                                        {"pages": [{k: p[k] for k in ("title", "lang", "url", "length")} for p in res["pages"]]},
@@ -390,7 +388,7 @@ def _voice(script, an, o, proj, R, report, dur, check):
                 name = pick
                 report["warnings"].append(f"voice {pick} was downloaded automatically")
             except Exception as e:  # noqa: BLE001
-                raise StudioError(f"Could not download the voice {pick} ({e}).\n\n" + voices.missing_voice_message(lang))
+                raise StudioError(f"Could not download the voice {pick} ({e}).\n\n" + voices.missing_voice_message(lang)) from e
         else:
             raise StudioError(voices.missing_voice_message(lang))
     info = voices.CATALOG.get(name, {})

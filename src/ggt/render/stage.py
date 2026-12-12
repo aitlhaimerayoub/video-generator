@@ -491,7 +491,7 @@ def stage_frames(spec, W, H, fps, times=None):
                 im = im.rotate(rot, Image.Resampling.BICUBIC, expand=True)
             if out_k < 1:
                 im = im.copy()
-                im.putalpha(im.getchannel("A").point(lambda v: int(v * out_k)))
+                im.putalpha(im.getchannel("A").point(lambda v: int(v * out_k)))  # noqa: B023 - evaluated immediately
             x = c.get("x", 0.5) * W - im.width / 2
             y = c["y"] * H - im.height / 2
             f.alpha_composite(im, (int(x), int(y)))

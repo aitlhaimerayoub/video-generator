@@ -1,8 +1,6 @@
 """Natural Earth data loading, geometry utilities, projection and country lookup."""
 import json
-import math
 import re
-from functools import lru_cache
 
 import numpy as np
 

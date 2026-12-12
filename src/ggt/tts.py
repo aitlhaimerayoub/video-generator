@@ -1,5 +1,4 @@
 """Local text-to-speech: Piper (neural, offline) -> Windows SAPI -> silent timing fallback."""
-import json
 import re
 import subprocess
 import wave
@@ -139,7 +138,7 @@ class TTS:
         for ch in gen:
             arr = getattr(ch, "audio_float_array", None)
             if arr is None:
-                arr = np.frombuffer(getattr(ch, "audio_int16_bytes"), np.int16).astype(np.float32) / 32767
+                arr = np.frombuffer(ch.audio_int16_bytes, np.int16).astype(np.float32) / 32767
             sr = getattr(ch, "sample_rate", sr)
             chunks.append(np.asarray(arr, np.float32))
         a = np.concatenate(chunks) if chunks else np.zeros(SR, np.float32)

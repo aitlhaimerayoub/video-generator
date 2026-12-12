@@ -1,5 +1,5 @@
 """narrate(): fits each Piper line into its window and updates subtitle timings (Piper stubbed)."""
-import json, sys, wave, tempfile
+import json, sys, tempfile
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))

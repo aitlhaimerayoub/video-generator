@@ -53,7 +53,6 @@ def from_research(res, analysis, duration, shorts=True):
     from .research_multi import _norm
     alltext = _norm(" ".join(" ".join(p["sections"].values()) for p in pages))
     weights = {k: 1.0 / math.log(2 + alltext.count(_norm(k)[:max(4, int(len(k) * 0.8))] if len(k) > 5 else _norm(k)) / 20.0) for k in kws}
-    top_kw = max(weights, key=weights.get) if weights else None
 
     def wscore(text):
         t = _norm(text)

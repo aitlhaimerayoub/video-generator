@@ -11,7 +11,7 @@ import subprocess
 import numpy as np
 
 from . import config
-from .tts import read_wav, write_wav, resample
+from .tts import read_wav, resample
 from .util import log
 
 SR = 44100
@@ -367,7 +367,6 @@ def sfx_scratch():
 
 def sfx_crickets(length=2.2):
     n = int(length * SR)
-    t = np.arange(n) / SR
     out = np.zeros(n, np.float32)
     for k, (st, f) in enumerate([(0.05, 4300), (0.75, 4500), (1.45, 4250)]):
         for p in range(3):

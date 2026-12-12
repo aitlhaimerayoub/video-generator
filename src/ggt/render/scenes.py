@@ -720,7 +720,6 @@ class SceneRenderer:
     def _globe_frames(self, spec):
         g = spec["globe"]
         N = spec["frames"]
-        H = self.H
         base_r = min(self.W, self.H) * 0.36
         for i in range(N):
             t = i / max(1, N - 1)

@@ -150,7 +150,6 @@ class TestIllustrated(unittest.TestCase):
         a, _ = c.render({"action": "idle", "t": 0.5})
         b, _ = c.render({"action": "idle", "t": 0.5})
         self.assertEqual(a.tobytes(), b.tobytes())           # same pose -> identical drawing
-        px = a.getpixel((a.width // 2, 2))
         self.assertTrue(a.getchannel("A").getextrema()[1] == 255)
         # the outermost opaque ring is the near-white sticker border
         alpha = a.getchannel("A")

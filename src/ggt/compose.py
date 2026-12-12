@@ -4,7 +4,6 @@ import subprocess
 from pathlib import Path
 
 from . import config
-from .util import log
 
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 

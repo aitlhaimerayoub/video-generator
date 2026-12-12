@@ -19,7 +19,7 @@ def city(name, t, size=36, pos="above"):
 
 def route_cam_keys(points, t0, t1, width, lead_lat=0.7):
     """Camera keys that follow the route tip (same easing as the route animation)."""
-    import math, sys
+    import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from ggt.geo import merc, inv_merc
     import numpy as np

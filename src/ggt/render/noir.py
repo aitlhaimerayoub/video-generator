@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageChops
 
 from . import style as S
-from ..util import ease_in_out_cubic, ease_out_cubic, lerp
+from ..util import ease_in_out_cubic, lerp
 
 PHONE_BLUE = (150, 190, 255)
 
@@ -503,9 +503,7 @@ def noir_frames(spec, W, H, fps, times=None):
     P = dict(spec.get("noir", {}))
     N = spec["frames"]
     P["_dur"] = N / fps
-    grains = grain_bank(W, H)
     vig = vignette(W, H, P.get("vignette", 0.8))
-    rng = np.random.default_rng(spec.get("id", 0))
     for i, t in enumerate(times if times is not None else [k / fps for k in range(N)]):
         f = _draw_shot(sh, P, W, H, t)
         # lightning: white-blue flash, brightens everything briefly
@@ -767,7 +765,6 @@ def _draw_shot(sh, P, W, H, t):
         plate, lever = door_handle(W, H, ang, P.get("handle_lit", 1.0))
         px, py = W * 0.70, H * 0.46
         f.alpha_composite(plate, (int(px - plate.width / 2), int(py - 110 * W / 1080)))
-        s = W / 1080
         f.alpha_composite(lever, (int(px - lever.width / 2), int(py - lever.height / 2)))
         f.alpha_composite(_door_coldlight(W, H))
         if P.get("man"):

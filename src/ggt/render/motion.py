@@ -197,7 +197,6 @@ def kinetic(P, W, H, t):
         size = int(size * 0.88)
     lh = size * (1.45 if ar else 1.15)
     y0 = H * P.get("y", 0.42) - lh * len(lines) / 2
-    d = ImageDraw.Draw(f)
     idx = 0
     for li, ln in enumerate(lines):
         line_txt = " ".join(ln)

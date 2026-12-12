@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ggt import config, pipeline  # noqa: E402
+from ggt import pipeline  # noqa: E402
 
 FMT = {"youtube": (1920, 1080), "shorts": (1080, 1920), "preview": (1280, 720)}
 

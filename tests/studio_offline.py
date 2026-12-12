@@ -5,7 +5,7 @@ Wikipedia/Commons responses are replaced by recorded data: real English Wikipedi
 Usage: python tests/studio_offline.py <lang> <seconds> <format> [scenario]
 scenario: normal | no_wiki | missing_voice | missing_image | render_fail
 """
-import json, shutil, sys, threading, time
+import json, shutil, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -119,7 +119,6 @@ def install_fakes(lang, scenario):
         config.VOICES_DIR.mkdir(exist_ok=True)
     if scenario == "render_fail":
         from ggt.render import noir
-        orig = noir._photo
         def boom(*a, **k):
             raise RuntimeError("simulated renderer crash")
         noir._photo = boom

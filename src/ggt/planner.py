@@ -3,7 +3,7 @@ import math
 import re
 
 from . import config
-from .geo import bbox_to_view, merc
+from .geo import bbox_to_view
 from .render import style as S
 from .render.overlays import chunk_subtitles
 from .util import log

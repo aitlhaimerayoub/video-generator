@@ -108,7 +108,7 @@ class Landscape:
 
     # ---------------------------------------------------------------- scenes
     def _desert_night(self, seed):
-        W, H, pw = self.W, self.H, self.pw
+        H, pw = self.H, self.pw
         sky = _grad(pw, H, [(0, (6, 10, 26)), (0.55, (18, 30, 58)), (0.72, (58, 52, 70)), (1, (30, 24, 30))])
         rng = np.random.default_rng(seed)
         self.stars = [(rng.uniform(0, pw), rng.uniform(0, H * 0.6), rng.uniform(0.4, 1.6), rng.uniform(0, 6.28)) for _ in range(int(pw * H / 3500))]
@@ -128,7 +128,7 @@ class Landscape:
         self.layers.append((None, 0.6, "caravan"))
 
     def _atlas_dusk(self, seed):
-        W, H, pw = self.W, self.H, self.pw
+        H, pw = self.H, self.pw
         sky = _grad(pw, H, [(0, (30, 26, 58)), (0.35, (120, 70, 80)), (0.6, (232, 140, 72)), (0.75, (250, 196, 120)), (1, (90, 50, 40))])
         self.layers.append((sky.convert("RGBA"), 0.04, None))
         sun = Image.new("RGBA", (pw, H), (0, 0, 0, 0))
@@ -167,7 +167,7 @@ class Landscape:
         self.layers.append((fg, 0.9, None))
 
     def _strait(self, seed):
-        W, H, pw = self.W, self.H, self.pw
+        H, pw = self.H, self.pw
         sky = _grad(pw, H, [(0, (40, 58, 92)), (0.45, (170, 150, 150)), (0.56, (236, 196, 150)), (1, (20, 40, 60))])
         self.layers.append((sky.convert("RGBA"), 0.03, None))
         far = _layer_from_profile(pw, H, _ridge(pw, H, H * 0.53, H * 0.025, [1, 3, 6], seed + 7), (92, 92, 118))
@@ -202,7 +202,7 @@ class Landscape:
         self.layers.append((lay, 0.6, None))
 
     def _battle_dawn(self, seed):
-        W, H, pw = self.W, self.H, self.pw
+        H, pw = self.H, self.pw
         sky = _grad(pw, H, [(0, (40, 44, 64)), (0.5, (170, 120, 96)), (0.62, (232, 172, 110)), (1, (60, 46, 40))])
         self.layers.append((sky.convert("RGBA"), 0.04, None))
         hills = _layer_from_profile(pw, H, _ridge(pw, H, H * 0.6, H * 0.03, [1, 2.5, 5], seed + 9), (96, 72, 70))

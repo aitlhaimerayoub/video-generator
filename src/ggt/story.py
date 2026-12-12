@@ -5,7 +5,6 @@ The narration timeline drives the subtitles and the recording script; the audio 
 music and sound effects, plus an empty, clearly labelled narration track to record into.
 """
 import json
-import math
 import re
 import subprocess
 from pathlib import Path
@@ -13,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config
-from .geo import lonlat_view, merc
+from .geo import lonlat_view
 from .util import log
 
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -456,7 +455,6 @@ def run(story_path, out_dir=None, W=1920, H=1080, fps=30, callback=print, narrat
     write_script_files(story, srt, folder, names["script"])
     (folder / "production_plan.json").write_text(json.dumps(specs, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     import hashlib
-    from PIL import Image
     # ---- plan: cache keys, reused segments, and which scenes can render in parallel
     jobs, prev_key = [], ""
     for sp in specs:

@@ -6,7 +6,6 @@ from Wikipedia (cited in the description) after passing the fact-check. An optio
 """
 import itertools
 import json
-import random
 import re
 import urllib.request
 
@@ -103,7 +102,6 @@ def topic_hook(topic, main_name, world=None):
 
 
 def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
-    rng = random.Random(rng_seed)
     wpm = config.WORDS_PER_MINUTE
     target_words = int(target_seconds / 60 * wpm * 0.92)
     a3s = [a for a in research["countries"] if a in verified] or research["countries"]
@@ -147,7 +145,6 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
 
     # ------------------------------------------------ 1. HOOK
     hook = topic_hook(topic, name, world)
-    lead_line = ""
     loc = f"{main.subregion}" if main.subregion else main.continent
     beats.append(beat(hook, {"type": "globe", "target": [lon, lat], "title": topic}, "Intro"))
     facts_line = []

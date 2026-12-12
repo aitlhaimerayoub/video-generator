@@ -11,7 +11,6 @@ Historical notes on the designs (artistic interpretation, kept deliberately simp
   * The round hide shield (lamt / daraqa lamtiyya) is attested for Saharan Sanhaja warriors.
 """
 import math
-from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 

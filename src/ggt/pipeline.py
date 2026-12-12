@@ -92,7 +92,7 @@ def _last_frame(video, proj):
 
 
 def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_llm=True, callback=None, cancel_event=None,
-        world_cache={}, allow_silent_voice=False, narration_mode="piper"):
+        world_cache={}, allow_silent_voice=False, narration_mode="piper"):  # noqa: B006 - deliberate process-wide map cache
     """narration_mode: "piper" (default, synthetic voice) or "none" (voice-over ready: no TTS, timings
     planned from reading speed, music bed only, empty narration track to record into)."""
     cancel_event = cancel_event or threading.Event()
