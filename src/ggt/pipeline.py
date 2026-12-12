@@ -1,4 +1,5 @@
 """End-to-end production pipeline: topic -> finished MP4 + thumbnail + SEO package."""
+
 import datetime as dt
 import hashlib
 import json
@@ -10,9 +11,18 @@ from pathlib import Path
 from . import config
 from .util import log, slugify
 
-STAGES = [("research", "Research", 10), ("factcheck", "Fact-check", 3), ("script", "Script", 3), ("voice", "Voice-over", 12),
-          ("plan", "Scene plan", 2), ("visuals", "Visual generation", 58), ("audio", "Music & SFX", 5),
-          ("render", "Final render", 4), ("thumbnail", "Thumbnail", 2), ("seo", "SEO package", 1)]
+STAGES = [
+    ("research", "Research", 10),
+    ("factcheck", "Fact-check", 3),
+    ("script", "Script", 3),
+    ("voice", "Voice-over", 12),
+    ("plan", "Scene plan", 2),
+    ("visuals", "Visual generation", 58),
+    ("audio", "Music & SFX", 5),
+    ("render", "Final render", 4),
+    ("thumbnail", "Thumbnail", 2),
+    ("seo", "SEO package", 1),
+]
 
 
 class Cancelled(Exception):
@@ -62,16 +72,34 @@ def _find_rendered_scene(name, frames, proj):
     """Look for an identical, complete scene segment (same spec hash in its file name) from an earlier run,
     so a re-run after a cancel/crash does not re-render 20+ minutes of identical visuals."""
     import subprocess
+
     fp = config.ffprobe()
     if not fp:
         return None
-    cands = sorted((p for p in config.OUTPUT.glob(f"*/scenes/{name}") if p.parent.parent != proj),
-                   key=lambda p: p.stat().st_mtime, reverse=True)
+    cands = sorted(
+        (p for p in config.OUTPUT.glob(f"*/scenes/{name}") if p.parent.parent != proj), key=lambda p: p.stat().st_mtime, reverse=True
+    )
     for c in cands[:3]:
         try:
-            r = subprocess.run([fp, "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
-                                "stream=nb_read_packets", "-of", "csv=p=0", str(c)], capture_output=True, text=True,
-                               timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            r = subprocess.run(
+                [
+                    fp,
+                    "-v",
+                    "error",
+                    "-count_packets",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=nb_read_packets",
+                    "-of",
+                    "csv=p=0",
+                    str(c),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             if r.returncode == 0 and int(r.stdout.strip().split(",")[0]) == frames:
                 return c
         except Exception:
@@ -82,17 +110,33 @@ def _find_rendered_scene(name, frames, proj):
 def _last_frame(video, proj):
     import subprocess
     from PIL import Image
+
     png = proj / "scenes" / "_last_frame.png"
     try:
-        subprocess.run([config.ffmpeg(), "-y", "-loglevel", "error", "-sseof", "-0.5", "-i", str(video), "-update", "1",
-                        str(png)], check=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        subprocess.run(
+            [config.ffmpeg(), "-y", "-loglevel", "error", "-sseof", "-0.5", "-i", str(video), "-update", "1", str(png)],
+            check=True,
+            timeout=120,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         return Image.open(png).convert("RGBA")
     except Exception:
         return None
 
 
-def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_llm=True, callback=None, cancel_event=None,
-        world_cache={}, allow_silent_voice=False, narration_mode="piper"):  # noqa: B006 - deliberate process-wide map cache
+def run(
+    topic,
+    duration_s=300,
+    fmt=(1920, 1080),
+    voice=None,
+    detail="50m",
+    use_llm=True,
+    callback=None,
+    cancel_event=None,
+    world_cache={},  # noqa: B006 - deliberate process-wide map cache
+    allow_silent_voice=False,
+    narration_mode="piper",
+):
     """narration_mode: "piper" (default, synthetic voice) or "none" (voice-over ready: no TTS, timings
     planned from reading speed, music bed only, empty narration track to record into)."""
     cancel_event = cancel_event or threading.Event()
@@ -113,6 +157,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
     try:
         # ------------------------------------------------ load geodata
         from . import geo
+
         key = detail
         if key not in world_cache:
             R.msg("Loading map data (first time takes ~20 s)...")
@@ -122,6 +167,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
 
         # ------------------------------------------------ 1. research
         from . import research as rs
+
         R.stage("research", "running")
         res = rs.research(topic, world, status=R.msg)
         (proj / "research.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
@@ -130,6 +176,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
 
         # ------------------------------------------------ 2. fact-check
         from . import factcheck as fc
+
         R.stage("factcheck", "running")
         verified, sheet = fc.verify(res, world)
         (proj / "fact_check.md").write_text(f"# Fact-check report: {topic}\n\n" + _md_factcheck(sheet), encoding="utf-8")
@@ -140,6 +187,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
 
         # ------------------------------------------------ 3. script
         from . import scriptwriter as sw
+
         R.stage("script", "running")
         script = sw.write_script(topic, res, verified, world, duration_s)
         model = sw.ollama_available() if use_llm else None
@@ -151,8 +199,16 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
         sec = None
         for b in script["beats"]:
             if b["section"] != sec:
-                sec = b["section"]; md.append(f"\n## {sec}\n")
-            md.append(b["text"] + (f"  \n<sub>[source]({b['source']}) | visual: {b['visual']['type']}</sub>" if b.get("source") else f"  \n<sub>visual: {b['visual']['type']}</sub>"))
+                sec = b["section"]
+                md.append(f"\n## {sec}\n")
+            md.append(
+                b["text"]
+                + (
+                    f"  \n<sub>[source]({b['source']}) | visual: {b['visual']['type']}</sub>"
+                    if b.get("source")
+                    else f"  \n<sub>visual: {b['visual']['type']}</sub>"
+                )
+            )
         (proj / "script.md").write_text("\n".join(md), encoding="utf-8")
         words = sum(len(b["text"].split()) for b in script["beats"])
         R.stage("script", "done", f"{len(script['beats'])} beats, {words} words")
@@ -160,6 +216,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
 
         # ------------------------------------------------ 4. voice
         from .tts import TTS, split_for_tts
+
         R.stage("voice", "running")
         no_voice = narration_mode == "none"
         tts = TTS(voice, engine="silent") if no_voice else TTS(voice)
@@ -168,6 +225,7 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
             raise StageError("No text-to-speech engine is available (Piper or Windows voice). Run setup.bat.")
         from .tts import read_wav
         import numpy as _np
+
         beat_audio = []
         nb = len(script["beats"])
         speech_total = 0.0
@@ -188,24 +246,36 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
             beat_audio.append(sents)
             R.overall((i + 1) / nb)
             check()
-        R.stage("voice", "done", ("no synthetic voice - " if no_voice else f"{tts.describe()} - ") + f"{speech_total/60:.1f} min of narration")
+        R.stage(
+            "voice", "done", ("no synthetic voice - " if no_voice else f"{tts.describe()} - ") + f"{speech_total / 60:.1f} min of narration"
+        )
 
         # ------------------------------------------------ 5. plan
         from . import planner
+
         R.stage("plan", "running")
         plan = planner.plan(script, beat_audio, world, W, H)
-        (proj / "production_plan.json").write_text(json.dumps(plan, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)), encoding="utf-8")
-        lines = [f"# Production plan: {topic}", f"Format {W}x{H} @ {config.FPS} fps, {plan['duration']:.1f} s, {len(plan['scenes'])} scenes\n",
-                 "| # | Start | Dur | Type | Section | Narration |", "|---|---|---|---|---|---|"]
+        (proj / "production_plan.json").write_text(
+            json.dumps(plan, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)), encoding="utf-8"
+        )
+        lines = [
+            f"# Production plan: {topic}",
+            f"Format {W}x{H} @ {config.FPS} fps, {plan['duration']:.1f} s, {len(plan['scenes'])} scenes\n",
+            "| # | Start | Dur | Type | Section | Narration |",
+            "|---|---|---|---|---|---|",
+        ]
         for s in plan["scenes"]:
-            lines.append(f"| {s['id']} | {s['start']:.1f}s | {s['duration']:.1f}s | {s['type']}{' / true-size' if s.get('true_size') else ''} | {s['section']} | {s['text'][:90]} |")
+            lines.append(
+                f"| {s['id']} | {s['start']:.1f}s | {s['duration']:.1f}s | {s['type']}{' / true-size' if s.get('true_size') else ''} | {s['section']} | {s['text'][:90]} |"
+            )
         (proj / "production_plan.md").write_text("\n".join(lines), encoding="utf-8")
-        R.stage("plan", "done", f"{len(plan['scenes'])} scenes, {plan['duration']/60:.1f} min")
+        R.stage("plan", "done", f"{len(plan['scenes'])} scenes, {plan['duration'] / 60:.1f} min")
         check()
 
         # ------------------------------------------------ 6. visuals
         from .render.basemap import Projected
         from .render.scenes import SceneRenderer
+
         R.stage("visuals", "running")
         projd = world_cache.get(key + "_proj")
         if projd is None:
@@ -227,11 +297,13 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
             def prog(f, base=done_frames, n=sc["frames"]):
                 R.overall((base + f * n) / total_frames)
                 check()
+
             reused = None
-            if not need_prev or prev_reused:          # a cross-fade scene is only reusable if the scene before it was too
+            if not need_prev or prev_reused:  # a cross-fade scene is only reusable if the scene before it was too
                 reused = _find_rendered_scene(out.name, sc["frames"], proj)
             if reused:
                 import shutil
+
                 shutil.copy2(reused, out)
                 R.msg(f"Scene {sc['id'] + 1}/{len(plan['scenes'])} already rendered in an earlier run - reused")
                 prev_last = _last_frame(out, proj)
@@ -244,24 +316,28 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
             done_frames += sc["frames"]
             el = time.time() - t0
             eta = el / done_frames * (total_frames - done_frames)
-            R.cb({"type": "eta", "msg": f"{done_frames}/{total_frames} frames, ~{eta/60:.1f} min left"})
+            R.cb({"type": "eta", "msg": f"{done_frames}/{total_frames} frames, ~{eta / 60:.1f} min left"})
             if prev_last is not None:
                 pv = proj / "preview.jpg"
                 prev_last.convert("RGB").resize((640, int(640 * H / W))).save(pv, quality=85)
                 R.cb({"type": "preview_frame", "path": str(pv)})
-        R.stage("visuals", "done", f"{len(segs)} scenes rendered in {(time.time()-t0)/60:.1f} min")
+        R.stage("visuals", "done", f"{len(segs)} scenes rendered in {(time.time() - t0) / 60:.1f} min")
         check()
 
         # ------------------------------------------------ 7. audio
         from . import audio as au
         from .tts import voice_license
+
         R.stage("audio", "running")
         mix_wav = proj / "audio_mix.wav"
-        music_desc = au.mix(plan["voice"], plan["sfx"], plan["duration"], mix_wav, seed=int(hashlib.md5(topic.encode()).hexdigest()[:6], 16))
+        music_desc = au.mix(
+            plan["voice"], plan["sfx"], plan["duration"], mix_wav, seed=int(hashlib.md5(topic.encode()).hexdigest()[:6], 16)
+        )
         R.stage("audio", "done", music_desc)
 
         # ------------------------------------------------ 8. compose
         from . import compose
+
         R.stage("render", "running")
         final = proj / f"{slugify(topic, 60)}.mp4"
         compose.concat_and_mux(segs, mix_wav, final, proj)
@@ -270,13 +346,16 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
             rows = ["# Narration script with timestamps (record your own voice-over)", ""]
             for sc in plan["scenes"]:
                 for s0, s1, txt in sc["subs"]:
-                    rows.append(f"[{(sc['start'] + s0) // 60:02.0f}:{(sc['start'] + s0) % 60:05.2f} - {(sc['start'] + s1) // 60:02.0f}:{(sc['start'] + s1) % 60:05.2f}]  {txt}")
+                    rows.append(
+                        f"[{(sc['start'] + s0) // 60:02.0f}:{(sc['start'] + s0) % 60:05.2f} - {(sc['start'] + s1) // 60:02.0f}:{(sc['start'] + s1) % 60:05.2f}]  {txt}"
+                    )
             (proj / "narration_script_timed.txt").write_text("\n".join(rows), encoding="utf-8")
         info = compose.probe(final)
         R.stage("render", "done", f"{final.name}")
 
         # ------------------------------------------------ 9. thumbnail
         from .thumbnail import make_thumbnail
+
         R.stage("thumbnail", "running")
         thumb = make_thumbnail(world, projd, script, topic, proj / "thumbnail.jpg")
         R.cb({"type": "thumbnail", "path": str(thumb)})
@@ -284,27 +363,53 @@ def run(topic, duration_s=300, fmt=(1920, 1080), voice=None, detail="50m", use_l
 
         # ------------------------------------------------ 10. SEO
         from . import seo
+
         R.stage("seo", "running")
         vdesc = f"{tts.describe()} - voice licence: {voice_license(tts.voice)}" if tts.engine.startswith("piper") else tts.describe()
-        pack = seo.build(topic, script, plan, res, verified, world, vdesc, "original music and sound effects generated by GeoGlobeTales Video Factory" if "procedural" in music_desc else music_desc)
+        pack = seo.build(
+            topic,
+            script,
+            plan,
+            res,
+            verified,
+            world,
+            vdesc,
+            "original music and sound effects generated by GeoGlobeTales Video Factory" if "procedural" in music_desc else music_desc,
+        )
         (proj / "youtube_seo.json").write_text(json.dumps(pack, indent=1), encoding="utf-8")
-        txt = ["TITLE OPTIONS"] + [f"  {i+1}. {t}" for i, t in enumerate(pack["titles"])] + ["", "DESCRIPTION", pack["description"], "", "TAGS", ", ".join(pack["tags"])]
+        txt = (
+            ["TITLE OPTIONS"]
+            + [f"  {i + 1}. {t}" for i, t in enumerate(pack["titles"])]
+            + ["", "DESCRIPTION", pack["description"], "", "TAGS", ", ".join(pack["tags"])]
+        )
         (proj / "youtube_upload_kit.txt").write_text("\n".join(txt), encoding="utf-8")
         R.stage("seo", "done")
 
-        report = {"topic": topic, "video": str(final), "thumbnail": str(thumb), "srt": str(proj / "subtitles_en.srt"),
-                  "narration_mode": narration_mode, "voice_engine": tts.engine, "speech_seconds": speech_total, "srt_entries": len(plan["srt"]),
-                  "voice_clips": [[st, p] for st, p in plan["voice"]],
-                  "duration_s": plan["duration"], "format": f"{W}x{H}",
-                  "scenes": len(plan["scenes"]), "render_minutes": (time.time() - t_start) / 60, "voice": tts.describe(),
-                  "music": music_desc, "probe": info}
+        report = {
+            "topic": topic,
+            "video": str(final),
+            "thumbnail": str(thumb),
+            "srt": str(proj / "subtitles_en.srt"),
+            "narration_mode": narration_mode,
+            "voice_engine": tts.engine,
+            "speech_seconds": speech_total,
+            "srt_entries": len(plan["srt"]),
+            "voice_clips": [[st, p] for st, p in plan["voice"]],
+            "duration_s": plan["duration"],
+            "format": f"{W}x{H}",
+            "scenes": len(plan["scenes"]),
+            "render_minutes": (time.time() - t_start) / 60,
+            "voice": tts.describe(),
+            "music": music_desc,
+            "probe": info,
+        }
         problems = validate_output(report)
         report["validation"] = problems or "passed"
         (proj / "production_report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
         if problems:
             raise StageError("Final video failed validation: " + "; ".join(problems))
         R.cb({"type": "finished", "video": str(final), "folder": str(proj), "report": report})
-        R.msg(f"Finished in {(time.time() - t_start)/60:.1f} min: {final}")
+        R.msg(f"Finished in {(time.time() - t_start) / 60:.1f} min: {final}")
         # the uploaded video is never published automatically
         return report
     except Cancelled:
@@ -330,6 +435,7 @@ def validate_output(report):
     import re as _re
     import subprocess as _sp
     from . import compose
+
     problems = []
     video = Path(report.get("video", ""))
     if not video.exists() or video.stat().st_size < 10_000:
@@ -346,12 +452,20 @@ def validate_output(report):
     if not any(st.get("codec_name") == "aac" for st in streams):
         problems.append("no AAC audio stream")
     # decode the whole file once: catches corrupt/unplayable output, and measures loudness
-    r = _sp.run([config.ffmpeg(), "-v", "error", "-i", str(video), "-af", "volumedetect", "-f", "null", "-"],
-                capture_output=True, text=True, creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0))
+    r = _sp.run(
+        [config.ffmpeg(), "-v", "error", "-i", str(video), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0),
+    )
     if r.returncode != 0 or "error" in (r.stdout + "").lower():
         problems.append("ffmpeg could not decode the final video: " + r.stderr[-300:])
-    r2 = _sp.run([config.ffmpeg(), "-i", str(video), "-af", "volumedetect", "-vn", "-f", "null", "-"],
-                 capture_output=True, text=True, creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0))
+    r2 = _sp.run(
+        [config.ffmpeg(), "-i", str(video), "-af", "volumedetect", "-vn", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        creationflags=getattr(_sp, "CREATE_NO_WINDOW", 0),
+    )
     m = _re.search(r"mean_volume:\s*(-?[\d.]+) dB", r2.stderr)
     mean_db = float(m.group(1)) if m else -99
     report["mean_volume_db"] = mean_db
@@ -366,19 +480,22 @@ def validate_output(report):
     else:
         times = []
         for a, b in _re.findall(r"(\d\d:\d\d:\d\d,\d{3}) --> (\d\d:\d\d:\d\d,\d{3})", srt.read_text(encoding="utf-8")):
+
             def ts(x):
                 h, m_, s_ = x.split(":")
                 return int(h) * 3600 + int(m_) * 60 + float(s_.replace(",", "."))
+
             times.append((ts(a), ts(b)))
         if not times:
             problems.append("subtitle file is empty")
         for k, (a, b) in enumerate(times):
             if b <= a or (k and a < times[k - 1][1] - 0.01) or b > dur + 0.5:
-                problems.append(f"subtitle {k+1} has invalid timing {a:.2f}-{b:.2f}")
+                problems.append(f"subtitle {k + 1} has invalid timing {a:.2f}-{b:.2f}")
                 break
         clips = report.get("voice_clips", [])
         if clips and times and not no_voice:
             from .tts import read_wav
+
             spans = []
             for st, p in clips:
                 a_, sr = read_wav(p)

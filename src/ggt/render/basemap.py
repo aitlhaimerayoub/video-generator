@@ -1,9 +1,11 @@
 """Anti-aliased vector map layers rendered with matplotlib (Agg) into world-anchored sprites."""
+
 import math
 from collections import OrderedDict
 
 import numpy as np
 import matplotlib
+
 matplotlib.use("Agg")
 from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
@@ -13,7 +15,7 @@ from PIL import Image  # noqa: E402
 from ..geo import merc  # noqa: E402
 from . import style as S  # noqa: E402
 
-MAX_PIXELS = 42_000_000      # per sprite (~170 MB RGBA) keeps memory well under the 16 GB target
+MAX_PIXELS = 42_000_000  # per sprite (~170 MB RGBA) keeps memory well under the 16 GB target
 
 
 class WorldSprite:
@@ -21,7 +23,7 @@ class WorldSprite:
 
     def __init__(self, img, region, scale):
         self.img = img
-        self.region = region      # x0, y0, x1, y1 (world units)
+        self.region = region  # x0, y0, x1, y1 (world units)
         self.scale = scale
 
     def draw(self, frame, cam, opacity=1.0):
@@ -140,8 +142,16 @@ def clamp_scale(region, scale):
     return scale
 
 
-HISTORICAL = {"ocean": (8, 16, 26), "land": (38, 35, 33), "land_dim": (32, 30, 28), "coast": (150, 124, 86), "border_alpha": 0.0,
-              "graticule": (24, 34, 44), "river": (92, 150, 180), "lake": (14, 30, 44)}
+HISTORICAL = {
+    "ocean": (8, 16, 26),
+    "land": (38, 35, 33),
+    "land_dim": (32, 30, 28),
+    "coast": (150, 124, 86),
+    "border_alpha": 0.0,
+    "graticule": (24, 34, 44),
+    "river": (92, 150, 180),
+    "lake": (14, 30, 44),
+}
 
 
 def render_base(proj, region, scale, out_h=1080, dim=None, theme=None):
@@ -178,9 +188,13 @@ def render_base(proj, region, scale, out_h=1080, dim=None, theme=None):
                     polys.append(rr)
                     cols.append(S.mpl(LAND_DIM if dim and a3 in dim else LAND))
                 edges.append(rr)
-    ax.add_collection(LineCollection(edges, colors=[S.mpl(COAST, 0.22)], linewidths=5.0 * lw, zorder=2, capstyle="round", joinstyle="round"))
+    ax.add_collection(
+        LineCollection(edges, colors=[S.mpl(COAST, 0.22)], linewidths=5.0 * lw, zorder=2, capstyle="round", joinstyle="round")
+    )
     # edgecolor = facecolor hides the hairline seams between neighbouring countries
-    ax.add_collection(PolyCollection(polys, facecolors=cols, edgecolors=cols if border_alpha == 0 else "none", linewidths=0.6, zorder=3, antialiased=True))
+    ax.add_collection(
+        PolyCollection(polys, facecolors=cols, edgecolors=cols if border_alpha == 0 else "none", linewidths=0.6, zorder=3, antialiased=True)
+    )
     lakes = [l + np.array([s, 0]) for rank, l in proj.lakes for s in _shifts(region) if rank <= 2 + zoom * 1.2]
     if lakes:
         ax.add_collection(PolyCollection(lakes, facecolors=[S.mpl(LAKE)], edgecolors=[S.mpl(RIVER, 0.35)], linewidths=0.6 * lw, zorder=4))
@@ -235,7 +249,9 @@ def render_lines(lines, region, scale, color, width_px, out_h=1080, glow=True):
     fig, canvas, ax = _fig(wpx, hpx, region, (0, 0, 0, 0))
     fig.patch.set_alpha(0)
     if glow:
-        ax.add_collection(LineCollection(lines, colors=[S.mpl(color, 0.15)], linewidths=width_px * 3.5 * lw, capstyle="round", joinstyle="round"))
+        ax.add_collection(
+            LineCollection(lines, colors=[S.mpl(color, 0.15)], linewidths=width_px * 3.5 * lw, capstyle="round", joinstyle="round")
+        )
     ax.add_collection(LineCollection(lines, colors=[S.mpl(color, 1.0)], linewidths=width_px * lw, capstyle="round", joinstyle="round"))
     img = _to_image(canvas, "RGBA")
     fig.clear()
@@ -280,8 +296,19 @@ def _wobble(poly, seed=0, step_deg=0.25, amp_deg=0.12):
     return out + noise * amp_deg
 
 
-def render_polys(lonlat_polys, region, scale, color, out_h=1080, fill_alpha=0.45, glow=True, dashed=False, land_proj=None,
-                 handdrawn=False, edge_color=None):
+def render_polys(
+    lonlat_polys,
+    region,
+    scale,
+    color,
+    out_h=1080,
+    fill_alpha=0.45,
+    glow=True,
+    dashed=False,
+    land_proj=None,
+    handdrawn=False,
+    edge_color=None,
+):
     """Sprite for arbitrary lon/lat polygons (e.g. approximate historical territories)."""
     scale = clamp_scale(region, scale)
     wpx = max(8, int(round((region[2] - region[0]) * scale)))
@@ -300,17 +327,31 @@ def render_polys(lonlat_polys, region, scale, color, out_h=1080, fill_alpha=0.45
             ax.add_collection(LineCollection(polys, colors=[S.mpl(color, a)], linewidths=w * lw, joinstyle="round"))
     ax.add_collection(PolyCollection(polys, facecolors=[S.mpl(color, fill_alpha)], edgecolors="none"))
     ec = edge_color or (tuple(int(c * 0.62) for c in color) if handdrawn else color)
-    ax.add_collection(LineCollection(polys, colors=[S.mpl(ec, 0.95)], linewidths=(2.8 if handdrawn else 2.2) * lw,
-                                     linestyles=(0, (6, 4)) if dashed else "solid", joinstyle="round"))
+    ax.add_collection(
+        LineCollection(
+            polys,
+            colors=[S.mpl(ec, 0.95)],
+            linewidths=(2.8 if handdrawn else 2.2) * lw,
+            linestyles=(0, (6, 4)) if dashed else "solid",
+            joinstyle="round",
+        )
+    )
     img = _to_image(canvas, "RGBA")
     fig.clear()
     if land_proj is not None:  # territories stop at the coastline
         f2, c2, ax2 = _fig(wpx, hpx, region, (0, 0, 0, 1))
-        land = [r + np.array([s_, 0]) for d in land_proj.country.values() for s_ in _shifts(region) if _visible(d["bbox"], region, s_)
-                for outer, r in d["rings"] if outer]
+        land = [
+            r + np.array([s_, 0])
+            for d in land_proj.country.values()
+            for s_ in _shifts(region)
+            if _visible(d["bbox"], region, s_)
+            for outer, r in d["rings"]
+            if outer
+        ]
         ax2.add_collection(PolyCollection(land, facecolors=[(1, 1, 1, 1)], edgecolors=[(1, 1, 1, 1)], linewidths=1.5 * lw))
         mask = _to_image(c2, "RGB").convert("L")
         f2.clear()
         from PIL import ImageChops
+
         img.putalpha(ImageChops.multiply(img.getchannel("A"), mask))
     return WorldSprite(img, region, scale)

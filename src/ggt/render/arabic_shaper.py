@@ -8,12 +8,13 @@ turns logical Arabic text into the visual string that a basic text engine draws 
   2. visual order: the line is reversed, while runs of digits / Latin text keep their left-to-right order and
      brackets are mirrored.
 """
+
 import re
 import unicodedata
 from functools import lru_cache
 
-_FORMS = {}          # base letter -> {"isolated": ch, "final": ch, "initial": ch, "medial": ch}
-_LAMALEF = {}        # (alef, form) -> ligature
+_FORMS = {}  # base letter -> {"isolated": ch, "final": ch, "initial": ch, "medial": ch}
+_LAMALEF = {}  # (alef, form) -> ligature
 for cp in range(0xFE70, 0xFEFD):
     ch = chr(cp)
     dec = unicodedata.decomposition(ch)
@@ -74,6 +75,7 @@ def shape(text, has=None):
 def _cmap(path):
     try:
         from fontTools.ttLib import TTFont
+
         return frozenset(TTFont(path, fontNumber=0, lazy=True).getBestCmap().keys())
     except Exception:  # noqa: BLE001
         return None
@@ -89,7 +91,7 @@ def visual(text, font_path=None):
     parts, pos = [], 0
     for m in _LTR.finditer(s):
         if m.start() > pos:
-            parts.append(("rtl", s[pos:m.start()]))
+            parts.append(("rtl", s[pos : m.start()]))
         parts.append(("ltr", m.group(0)))
         pos = m.end()
     if pos < len(s):

@@ -5,6 +5,7 @@ works generated for each video - no third-party licence is involved and nothing 
 Content ID claim. You can also drop your own licensed tracks (e.g. from the YouTube Audio Library)
 into assets/music/ and the app will use them instead.
 """
+
 import random
 import subprocess
 
@@ -16,7 +17,25 @@ from .util import log
 
 SR = 44100
 
-NOTE = {"C": -9, "C#": -8, "Db": -8, "D": -7, "D#": -6, "Eb": -6, "E": -5, "F": -4, "F#": -3, "Gb": -3, "G": -2, "G#": -1, "Ab": -1, "A": 0, "A#": 1, "Bb": 1, "B": 2}
+NOTE = {
+    "C": -9,
+    "C#": -8,
+    "Db": -8,
+    "D": -7,
+    "D#": -6,
+    "Eb": -6,
+    "E": -5,
+    "F": -4,
+    "F#": -3,
+    "Gb": -3,
+    "G": -2,
+    "G#": -1,
+    "Ab": -1,
+    "A": 0,
+    "A#": 1,
+    "Bb": 1,
+    "B": 2,
+}
 PROGRESSIONS = [
     [("A", "m"), ("F", ""), ("C", ""), ("G", "")],
     [("D", "m"), ("Bb", ""), ("F", ""), ("C", "")],
@@ -45,7 +64,7 @@ def moving_average(x, win):
     win = max(1, int(win))
     c = np.concatenate([[0.0], np.cumsum(x)])
     n = len(x)
-    lo2 = np.arange(n) - win // 2          # same alignment as numpy's mode="same"
+    lo2 = np.arange(n) - win // 2  # same alignment as numpy's mode="same"
     lo = np.clip(lo2, 0, n)
     hi = np.clip(lo2 + win, 0, n)
     return ((c[hi] - c[lo]) / win).astype(np.float32)
@@ -56,6 +75,7 @@ def _lowpass(x, cutoff):
     # one-pole IIR via cumulative trick in blocks (vectorised approximation using lfilter if scipy present)
     try:
         from scipy.signal import lfilter
+
         return lfilter([1 - a], [1, -a], x).astype(np.float32)
     except Exception:
         # no scipy: one-pole IIR == convolution with (1-a)*a^k; truncate when a^k < 1e-6 (FFT, fast)
@@ -70,9 +90,9 @@ def _fft_convolve(x, ir, block=1 << 17):
     IR = np.fft.rfft(ir, nfft)
     out = np.zeros(len(x) + n - 1, np.float32)
     for s in range(0, len(x), block):
-        seg = x[s:s + block]
+        seg = x[s : s + block]
         y = np.fft.irfft(np.fft.rfft(seg, nfft) * IR, nfft)[: len(seg) + n - 1]
-        out[s:s + len(y)] += y.astype(np.float32)
+        out[s : s + len(y)] += y.astype(np.float32)
     return out[: len(x)]
 
 
@@ -82,8 +102,8 @@ def _reverb_ir(seconds=2.8, seed=1):
     t = np.arange(n) / SR
     ir = rng.standard_normal(n).astype(np.float32) * np.exp(-t * 3.2).astype(np.float32)
     ir = _lowpass(ir, 3500)
-    ir[:int(0.02 * SR)] *= np.linspace(0, 1, int(0.02 * SR))
-    return ir / np.sqrt(np.sum(ir ** 2))
+    ir[: int(0.02 * SR)] *= np.linspace(0, 1, int(0.02 * SR))
+    return ir / np.sqrt(np.sum(ir**2))
 
 
 HIJAZ = [("D", ""), ("C", "m"), ("G", "m"), ("D", "")]
@@ -107,7 +127,7 @@ def _drums(n, bpm, ranges, seed=0):
                 st = int((t + off * beat) * SR)
                 if st + hit_len < n and t + off * beat < b:
                     fade = min(1.0, (t - a) / 2.0 + 0.2, (b - t) / 2.0 + 0.2)
-                    out[st:st + hit_len] += (low if kind == "low" else slap) * g * 0.22 * fade
+                    out[st : st + hit_len] += (low if kind == "low" else slap) * g * 0.22 * fade
             t += 4 * beat
     return out
 
@@ -165,7 +185,7 @@ def generate_music(duration, seed=0, mood=None, drum_ranges=()):
                 tn = np.arange(ln, dtype=np.float32) / SR
                 f = notes[j % len(notes)]
                 tone = (np.sin(2 * np.pi * f * tn) + 0.3 * np.sin(4 * np.pi * f * tn)) * np.exp(-tn * 4.5) * np.minimum(1, tn / 0.004)
-                arp[st:st + ln] += tone.astype(np.float32) * 0.035
+                arp[st : st + ln] += tone.astype(np.float32) * 0.035
     pad = _lowpass(pad, 1400)
     if hijaz:  # constant low drone on D gives the modal colour
         bass += (np.sin(2 * np.pi * freq("D", 2) * t_all) * 0.07 + np.sin(2 * np.pi * freq("A", 2) * t_all) * 0.035).astype(np.float32)
@@ -180,7 +200,7 @@ def generate_music(duration, seed=0, mood=None, drum_ranges=()):
     fade = int(4 * SR)
     out = out[: int(duration * SR)]
     out[-fade:] *= np.linspace(1, 0, fade)
-    out /= (np.max(np.abs(out)) + 1e-9)
+    out /= np.max(np.abs(out)) + 1e-9
     # stereo: slight delay-based widening
     d = int(0.013 * SR)
     left = out
@@ -189,14 +209,22 @@ def generate_music(duration, seed=0, mood=None, drum_ranges=()):
 
 
 def load_user_music(duration):
-    files = sorted([p for p in config.MUSIC_DIR.iterdir() if p.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac")]) if config.MUSIC_DIR.exists() else []
+    files = (
+        sorted([p for p in config.MUSIC_DIR.iterdir() if p.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a", ".flac")])
+        if config.MUSIC_DIR.exists()
+        else []
+    )
     if not files:
         return None, None
     f = random.choice(files)
     tmp = config.CACHE_DIR / "user_music.wav"
-    subprocess.run([config.ffmpeg(), "-y", "-loglevel", "error", "-i", str(f), "-ac", "2", "-ar", str(SR), str(tmp)], check=True,
-                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(
+        [config.ffmpeg(), "-y", "-loglevel", "error", "-i", str(f), "-ac", "2", "-ar", str(SR), str(tmp)],
+        check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     import wave
+
     with wave.open(str(tmp), "rb") as w:
         a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32).reshape(-1, 2) / 32767
     n = int(duration * SR)
@@ -300,8 +328,11 @@ def mix(voice_clips, sfx_events, total_dur, out_wav, seed=0, music_gain_db=-17.0
     if peak > 0.98:
         out *= 0.98 / peak
     import wave
+
     with wave.open(str(out_wav), "wb") as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
         w.writeframes((out * 32767).astype(np.int16).tobytes())
     log.info("Audio mixed: %.1fs, music: %s", total_dur, music_name)
     return music_name
@@ -325,7 +356,7 @@ def sfx_slide(up=False, length=0.65):
     n = int(length * SR)
     t = np.arange(n) / SR
     k = t / length
-    f = (500 + 1100 * k) if up else (1500 - 1150 * k ** 0.8)
+    f = (500 + 1100 * k) if up else (1500 - 1150 * k**0.8)
     f = f * (1 + 0.025 * np.sin(2 * np.pi * 7 * t))
     ph = 2 * np.pi * np.cumsum(f) / SR
     env = np.minimum(1, t / 0.03) * np.minimum(1, (length - t) / 0.08)
@@ -376,7 +407,9 @@ def sfx_crickets(length=2.2):
             if i0 + L > n:
                 continue
             tt = np.arange(L) / SR
-            out[i0:i0 + L] += (np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / 0.05) * (1 + 0.5 * np.sin(2 * np.pi * 60 * tt))).astype(np.float32)
+            out[i0 : i0 + L] += (np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / 0.05) * (1 + 0.5 * np.sin(2 * np.pi * 60 * tt))).astype(
+                np.float32
+            )
     return out * 0.18
 
 
@@ -392,7 +425,9 @@ def sfx_boom(length=2.4):
 def sfx_ding():
     n = int(1.6 * SR)
     t = np.arange(n) / SR
-    x = sum(a * np.sin(2 * np.pi * 1318.5 * m * t) * np.exp(-t * d) for a, m, d in ((1, 1, 3), (0.5, 2.0, 5), (0.3, 3.0, 8), (0.25, 4.2, 11)))
+    x = sum(
+        a * np.sin(2 * np.pi * 1318.5 * m * t) * np.exp(-t * d) for a, m, d in ((1, 1, 3), (0.5, 2.0, 5), (0.3, 3.0, 8), (0.25, 4.2, 11))
+    )
     return (x * np.minimum(1, t / 0.002) * 0.35).astype(np.float32)
 
 
@@ -425,11 +460,34 @@ def sfx_gasp():
     return ((x * 0.7 + tone) * env * 0.5).astype(np.float32)
 
 
-COMEDY_SFX = {"boing": sfx_boing, "slide_down": lambda: sfx_slide(False), "slide_up": lambda: sfx_slide(True), "pop": sfx_pop,
-              "poof": sfx_poof, "scratch": sfx_scratch, "crickets": sfx_crickets, "boom": sfx_boom, "ding": sfx_ding,
-              "zap": sfx_zap, "sparkle": sfx_sparkle, "gasp": sfx_gasp}
-COMEDY_GAIN = {"boing": 0.45, "slide_down": 0.32, "slide_up": 0.32, "pop": 0.42, "poof": 0.45, "scratch": 0.4, "crickets": 0.5,
-               "boom": 0.55, "ding": 0.4, "zap": 0.35, "sparkle": 0.4, "gasp": 0.3}
+COMEDY_SFX = {
+    "boing": sfx_boing,
+    "slide_down": lambda: sfx_slide(False),
+    "slide_up": lambda: sfx_slide(True),
+    "pop": sfx_pop,
+    "poof": sfx_poof,
+    "scratch": sfx_scratch,
+    "crickets": sfx_crickets,
+    "boom": sfx_boom,
+    "ding": sfx_ding,
+    "zap": sfx_zap,
+    "sparkle": sfx_sparkle,
+    "gasp": sfx_gasp,
+}
+COMEDY_GAIN = {
+    "boing": 0.45,
+    "slide_down": 0.32,
+    "slide_up": 0.32,
+    "pop": 0.42,
+    "poof": 0.45,
+    "scratch": 0.4,
+    "crickets": 0.5,
+    "boom": 0.55,
+    "ding": 0.4,
+    "zap": 0.35,
+    "sparkle": 0.4,
+    "gasp": 0.3,
+}
 
 
 def generate_playful(duration, seed=0, bpm=112, stops=()):
@@ -466,7 +524,9 @@ def generate_playful(duration, seed=0, bpm=112, stops=()):
     m = int(0.3 * SR)
     tt = np.arange(m) / SR
     kick = (np.sin(2 * np.pi * (50 + 90 * np.exp(-tt * 30)) * tt) * np.exp(-tt * 14)).astype(np.float32)
-    hat = (_lowpass(rng.standard_normal(int(0.06 * SR)).astype(np.float32), 9000) * np.exp(-np.arange(int(0.06 * SR)) / SR * 70)).astype(np.float32)
+    hat = (_lowpass(rng.standard_normal(int(0.06 * SR)).astype(np.float32), 9000) * np.exp(-np.arange(int(0.06 * SR)) / SR * 70)).astype(
+        np.float32
+    )
     snap = (rng.standard_normal(int(0.15 * SR)).astype(np.float32) * np.exp(-np.arange(int(0.15 * SR)) / SR * 30)).astype(np.float32)
     nb = int(duration / beat) + 1
     mel = [0, 2, 4, 2, 3, 4, 5, 4, 2, 0, 1, 2, 4, 3, 2, 1]
@@ -475,12 +535,12 @@ def generate_playful(duration, seed=0, bpm=112, stops=()):
         root, kind = prog[(b // 4) % 4]
         cf = chord_freqs(root, kind, 3)
         add(tuba(freq(root, 2) if b % 2 == 0 else freq(root, 2) * 1.5, beat * 0.9), t, 0.22)
-        for k, f in enumerate(cf[1:4]):           # offbeat chord stabs (oom-PAH)
+        for k, f in enumerate(cf[1:4]):  # offbeat chord stabs (oom-PAH)
             add(pluck(f * 2, 0.18, 0.5), t + beat / 2, 0.12)
         add(kick, t, 0.35 if b % 2 == 0 else 0.0)
         add(snap, t, 0.0 if b % 2 == 0 else 0.10)
         add(hat, t + beat / 2, 0.08)
-        if b >= 4:                                # melody in eighths with rests
+        if b >= 4:  # melody in eighths with rests
             for h in range(2):
                 if rng.random() < 0.3:
                     continue
@@ -491,11 +551,11 @@ def generate_playful(duration, seed=0, bpm=112, stops=()):
     for a, b in stops:
         i0, i1 = int(a * SR), int(b * SR)
         r = int(0.02 * SR)
-        env[max(0, i0 - r):i0] = np.minimum(env[max(0, i0 - r):i0], np.linspace(1, 0, i0 - max(0, i0 - r)))
+        env[max(0, i0 - r) : i0] = np.minimum(env[max(0, i0 - r) : i0], np.linspace(1, 0, i0 - max(0, i0 - r)))
         env[i0:i1] = 0
-        env[i1:min(n, i1 + r)] = np.minimum(env[i1:min(n, i1 + r)], np.linspace(0, 1, min(n, i1 + r) - i1))
+        env[i1 : min(n, i1 + r)] = np.minimum(env[i1 : min(n, i1 + r)], np.linspace(0, 1, min(n, i1 + r) - i1))
     out *= env
-    out /= (np.max(np.abs(out)) + 1e-9)
+    out /= np.max(np.abs(out)) + 1e-9
     d = int(0.011 * SR)
     right = np.concatenate([np.zeros(d, np.float32), out[:-d]])
     return np.stack([out, right * 0.95], axis=1).astype(np.float32)
@@ -507,7 +567,7 @@ def sfx_phone_ring(length=2.0):
     n = int(length * SR)
     t = np.arange(n) / SR
     tone = (np.sin(2 * np.pi * 440 * t) + np.sin(2 * np.pi * 480 * t)) * 0.5
-    trem = (np.sin(2 * np.pi * 20 * t) > 0).astype(np.float32) * 0.6 + 0.4          # bell-like warble
+    trem = (np.sin(2 * np.pi * 20 * t) > 0).astype(np.float32) * 0.6 + 0.4  # bell-like warble
     gate = ((t % 1.0) < 0.75).astype(np.float32)
     env = np.minimum(1, t / 0.01) * np.minimum(1, (length - t) / 0.05)
     x = tone * trem * gate * env
@@ -518,7 +578,7 @@ def sfx_vibrate(length=1.6):
     n = int(length * SR)
     t = np.arange(n) / SR
     buzz = np.sign(np.sin(2 * np.pi * 150 * t)) * 0.5 + np.sin(2 * np.pi * 300 * t) * 0.3
-    gate = (((t % 0.8) < 0.45)).astype(np.float32)
+    gate = ((t % 0.8) < 0.45).astype(np.float32)
     return (_lowpass((buzz * gate).astype(np.float32), 1800) * 0.9).astype(np.float32)
 
 
@@ -538,8 +598,9 @@ def sfx_breath(length=1.4, seed=0):
     rng = np.random.default_rng(30 + seed)
     noise = rng.standard_normal(n).astype(np.float32)
     band = _lowpass(noise, 1600) - _lowpass(noise, 250)
-    env = np.sin(np.pi * np.clip(t / (length * 0.45), 0, 1)) ** 1.5 * (t < length * 0.45) \
-        + 0.8 * np.sin(np.pi * np.clip((t - length * 0.5) / (length * 0.45), 0, 1)) ** 1.5 * (t >= length * 0.5)
+    env = np.sin(np.pi * np.clip(t / (length * 0.45), 0, 1)) ** 1.5 * (t < length * 0.45) + 0.8 * np.sin(
+        np.pi * np.clip((t - length * 0.5) / (length * 0.45), 0, 1)
+    ) ** 1.5 * (t >= length * 0.5)
     return (band * env * 1.6).astype(np.float32)
 
 
@@ -584,10 +645,26 @@ def sfx_impact(length=3.0):
     return ((x * env * 0.5 + hit * 0.7) * 0.8).astype(np.float32)
 
 
-HORROR_SFX = {"phone_ring": sfx_phone_ring, "vibrate": sfx_vibrate, "knock": sfx_knock, "breath": sfx_breath,
-              "heartbeat": sfx_heartbeat, "thunder": sfx_thunder, "static": sfx_static, "impact": sfx_impact}
-HORROR_GAIN = {"phone_ring": 0.32, "vibrate": 0.35, "knock": 0.75, "breath": 0.32, "heartbeat": 0.7, "thunder": 0.55,
-               "static": 0.25, "impact": 0.6}
+HORROR_SFX = {
+    "phone_ring": sfx_phone_ring,
+    "vibrate": sfx_vibrate,
+    "knock": sfx_knock,
+    "breath": sfx_breath,
+    "heartbeat": sfx_heartbeat,
+    "thunder": sfx_thunder,
+    "static": sfx_static,
+    "impact": sfx_impact,
+}
+HORROR_GAIN = {
+    "phone_ring": 0.32,
+    "vibrate": 0.35,
+    "knock": 0.75,
+    "breath": 0.32,
+    "heartbeat": 0.7,
+    "thunder": 0.55,
+    "static": 0.25,
+    "impact": 0.6,
+}
 
 
 def rain_bed(duration, seed=0, intensity_keys=((0, 1.0),)):
@@ -601,7 +678,9 @@ def rain_bed(duration, seed=0, intensity_keys=((0, 1.0),)):
         drops = np.zeros(n, np.float32)
         idx = rng.integers(0, n, int(duration * 60))
         drops[idx] = rng.uniform(0.3, 1.0, len(idx))
-        drops = _fft_convolve(drops, (np.exp(-np.arange(int(0.01 * SR)) / SR * 500) * np.sin(np.arange(int(0.01 * SR)) * 0.9)).astype(np.float32))
+        drops = _fft_convolve(
+            drops, (np.exp(-np.arange(int(0.01 * SR)) / SR * 500) * np.sin(np.arange(int(0.01 * SR)) * 0.9)).astype(np.float32)
+        )
         out[:, ch] = hiss * 0.35 + drops * 0.25
     ts = np.array([k[0] for k in intensity_keys], float)
     gs = np.array([k[1] for k in intensity_keys], float)
@@ -616,18 +695,18 @@ def generate_suspense(duration, seed=0, rise=(0.0, 1.0), stops=(), pulse_from=No
     n = int((duration + 1) * SR)
     t = np.arange(n, dtype=np.float32) / SR
     k = np.clip(t / max(1e-6, duration), 0, 1)
-    level = rise[0] + (rise[1] - rise[0]) * k ** 1.6          # tension grows over the video
+    level = rise[0] + (rise[1] - rise[0]) * k**1.6  # tension grows over the video
     drone = np.zeros(n, np.float32)
-    for f, g in ((36.71, 1.0), (55.0, 0.45), (73.42, 0.4), (77.78, 0.18)):   # D1, A1, D2 + Eb2 (minor 2nd = unease)
+    for f, g in ((36.71, 1.0), (55.0, 0.45), (73.42, 0.4), (77.78, 0.18)):  # D1, A1, D2 + Eb2 (minor 2nd = unease)
         lfo = 1 + 0.004 * np.sin(2 * np.pi * rng.uniform(0.05, 0.12) * t + rng.uniform(0, 6))
         drone += (np.sin(2 * np.pi * f * np.cumsum(lfo) / SR) * g).astype(np.float32)
     drone = np.tanh(drone * 0.8) * 0.5
     strings = np.zeros(n, np.float32)
-    for f0 in (587.3, 622.3, 880.0):                         # D5, Eb5 cluster + A5, slowly bending up
+    for f0 in (587.3, 622.3, 880.0):  # D5, Eb5 cluster + A5, slowly bending up
         f = f0 * (1 + 0.03 * k)
         ph = 2 * np.pi * np.cumsum(f * (1 + 0.003 * np.sin(2 * np.pi * 5.2 * t))) / SR
         strings += (np.sin(ph) + 0.3 * np.sin(2 * ph)).astype(np.float32)
-    strings = _lowpass(strings, 2500) * (0.02 + 0.12 * k ** 2)
+    strings = _lowpass(strings, 2500) * (0.02 + 0.12 * k**2)
     pulse = np.zeros(n, np.float32)
     if pulse_from is not None:
         beat = 60 / bpm
@@ -653,9 +732,9 @@ def generate_suspense(duration, seed=0, rise=(0.0, 1.0), stops=(), pulse_from=No
     r = int(0.03 * SR)
     for a, b in stops:
         i0, i1 = int(a * SR), int(b * SR)
-        env[max(0, i0 - r):i0] = np.minimum(env[max(0, i0 - r):i0], np.linspace(1, 0, i0 - max(0, i0 - r)))
+        env[max(0, i0 - r) : i0] = np.minimum(env[max(0, i0 - r) : i0], np.linspace(1, 0, i0 - max(0, i0 - r)))
         env[i0:i1] = 0
-        env[i1:min(n, i1 + r)] = np.minimum(env[i1:min(n, i1 + r)], np.linspace(0, 1, min(n, i1 + r) - i1))
+        env[i1 : min(n, i1 + r)] = np.minimum(env[i1 : min(n, i1 + r)], np.linspace(0, 1, min(n, i1 + r) - i1))
     out *= env
     out /= np.max(np.abs(out)) + 1e-9
     d = int(0.013 * SR)

@@ -4,6 +4,7 @@ Studio mode: any topic (geography, history, mystery, documentary, science, story
 or Arabic, Shorts / TikTok / Reels / YouTube. Classic mode: the original English map documentary pipeline.
 Everything runs locally; nothing is uploaded anywhere.
 """
+
 import os
 import queue
 import subprocess
@@ -29,17 +30,41 @@ RED = "#e86056"
 GREEN = "#6cc070"
 LINE = "#26354f"
 
-EXAMPLES = ["Egypt: How the Nile Shaped a Nation", "Why Chile Is So Long and Thin", "Morocco vs Algeria: Two Neighbours Compared",
-            "Why Almost Nobody Lives in Mongolia", "How Switzerland's Mountains Made It Rich", "Why Russia Is So Big"]
+EXAMPLES = [
+    "Egypt: How the Nile Shaped a Nation",
+    "Why Chile Is So Long and Thin",
+    "Morocco vs Algeria: Two Neighbours Compared",
+    "Why Almost Nobody Lives in Mongolia",
+    "How Switzerland's Mountains Made It Rich",
+    "Why Russia Is So Big",
+]
 
 
-EXAMPLES += ["Le mystère du Triangle des Bermudes", "يوسف بن تاشفين ومعركة الزلاقة", "How did Apollo 11 land on the Moon?",
-             "L'histoire vraie de l'expédition Franklin"]
+EXAMPLES += [
+    "Le mystère du Triangle des Bermudes",
+    "يوسف بن تاشفين ومعركة الزلاقة",
+    "How did Apollo 11 land on the Moon?",
+    "L'histoire vraie de l'expédition Franklin",
+]
 SDURATIONS = {"30 seconds": 30, "60 seconds": 60, "90 seconds": 90, "3 minutes": 180, "5 minutes": 300, "10 minutes": 600}
-STYLES = ["Cinematic Documentary", "Historical Documentary", "Mystery & Suspense", "Investigative Documentary", "Educational Explainer",
-          "Geographic Exploration", "Animated Map Documentary", "Realistic Storytelling", "Motion Graphics", "Dark Cinematic Storytelling"]
-SCRIPT_MODES = {"Automatically generate script": "auto", "Generate script from research": "auto", "User-provided script": "user",
-                "Improve existing script": "improve"}
+STYLES = [
+    "Cinematic Documentary",
+    "Historical Documentary",
+    "Mystery & Suspense",
+    "Investigative Documentary",
+    "Educational Explainer",
+    "Geographic Exploration",
+    "Animated Map Documentary",
+    "Realistic Storytelling",
+    "Motion Graphics",
+    "Dark Cinematic Storytelling",
+]
+SCRIPT_MODES = {
+    "Automatically generate script": "auto",
+    "Generate script from research": "auto",
+    "User-provided script": "user",
+    "Improve existing script": "improve",
+}
 LANG_CODE = {"Auto": "auto", "English": "en", "Français": "fr", "العربية": "ar"}
 
 
@@ -79,14 +104,41 @@ class App(tk.Tk):
         st.configure("Sub.TLabel", background=BG, foreground=DIM, font=("Segoe UI", 10))
         st.configure("H2.TLabel", background=PANEL, foreground=GOLD, font=("Segoe UI Semibold", 11))
         # dark comboboxes everywhere (the selected text must not turn into a white highlight)
-        st.configure("TCombobox", fieldbackground=PANEL, background=PANEL, foreground=FG, arrowcolor=GOLD, bordercolor=LINE,
-                     lightcolor=PANEL, darkcolor=PANEL, selectbackground=PANEL, selectforeground=FG, padding=(6, 4), arrowsize=14)
-        st.map("TCombobox", fieldbackground=[("readonly", PANEL), ("disabled", PANEL)], foreground=[("readonly", FG), ("disabled", DIM)],
-               selectbackground=[("readonly", PANEL), ("focus", PANEL)], selectforeground=[("readonly", FG), ("focus", FG)],
-               background=[("active", "#21324f"), ("readonly", PANEL)], bordercolor=[("focus", GOLD), ("active", "#3b5078")],
-               arrowcolor=[("active", "#ffd27a")])
-        st.configure("Vertical.TScrollbar", background=PANEL2, troughcolor=BG, bordercolor=BG, arrowcolor=DIM, lightcolor=PANEL2,
-                     darkcolor=PANEL2, gripcount=0, arrowsize=12)
+        st.configure(
+            "TCombobox",
+            fieldbackground=PANEL,
+            background=PANEL,
+            foreground=FG,
+            arrowcolor=GOLD,
+            bordercolor=LINE,
+            lightcolor=PANEL,
+            darkcolor=PANEL,
+            selectbackground=PANEL,
+            selectforeground=FG,
+            padding=(6, 4),
+            arrowsize=14,
+        )
+        st.map(
+            "TCombobox",
+            fieldbackground=[("readonly", PANEL), ("disabled", PANEL)],
+            foreground=[("readonly", FG), ("disabled", DIM)],
+            selectbackground=[("readonly", PANEL), ("focus", PANEL)],
+            selectforeground=[("readonly", FG), ("focus", FG)],
+            background=[("active", "#21324f"), ("readonly", PANEL)],
+            bordercolor=[("focus", GOLD), ("active", "#3b5078")],
+            arrowcolor=[("active", "#ffd27a")],
+        )
+        st.configure(
+            "Vertical.TScrollbar",
+            background=PANEL2,
+            troughcolor=BG,
+            bordercolor=BG,
+            arrowcolor=DIM,
+            lightcolor=PANEL2,
+            darkcolor=PANEL2,
+            gripcount=0,
+            arrowsize=12,
+        )
         st.map("Vertical.TScrollbar", background=[("active", "#2b3d5e")])
         st.configure("Big.TLabel", background=PANEL, foreground=GOLD, font=("Segoe UI Semibold", 26))
         st.configure("Step.TLabel", background=PANEL, foreground=FG, font=("Segoe UI", 10))
@@ -96,7 +148,15 @@ class App(tk.Tk):
         st.map("Soft.TButton", background=[("active", "#21324f"), ("disabled", PANEL)], foreground=[("disabled", DIM)])
         st.configure("TCheckbutton", background=PANEL, foreground=FG)
         st.map("TCheckbutton", background=[("active", PANEL)])
-        st.configure("Horizontal.TProgressbar", troughcolor=PANEL2, background=GOLD, bordercolor=PANEL2, lightcolor=GOLD, darkcolor=GOLD, thickness=10)
+        st.configure(
+            "Horizontal.TProgressbar",
+            troughcolor=PANEL2,
+            background=GOLD,
+            bordercolor=PANEL2,
+            lightcolor=GOLD,
+            darkcolor=GOLD,
+            thickness=10,
+        )
         self.option_add("*TCombobox*Listbox.background", PANEL)
         self.option_add("*TCombobox*Listbox.foreground", FG)
         self.option_add("*TCombobox*Listbox.selectBackground", "#2b3d5e")
@@ -115,8 +175,9 @@ class App(tk.Tk):
         tbox = tk.Frame(head, bg=BG)
         tbox.pack(side="left")
         ttk.Label(tbox, text="GeoGlobeTales Video Factory", style="H1.TLabel").pack(anchor="w")
-        ttk.Label(tbox, text="Documentary & storytelling studio  ·  100% local & free  ·  English · Français · العربية",
-                  style="Sub.TLabel").pack(anchor="w")
+        ttk.Label(
+            tbox, text="Documentary & storytelling studio  ·  100% local & free  ·  English · Français · العربية", style="Sub.TLabel"
+        ).pack(anchor="w")
         ttk.Button(head, text="⚙  Check dependencies", style="Soft.TButton", command=self._deps_dialog).pack(side="right")
         tk.Frame(self, bg=LINE, height=1).pack(fill="x", padx=22, pady=(8, 0))
 
@@ -159,36 +220,96 @@ class App(tk.Tk):
             return cb
 
         ttk.Label(left, text="VIDEO TOPIC", style="H2.TLabel").pack(anchor="w")
-        self.topic = tk.Text(left, height=3, wrap="word", bg=PANEL2, fg=FG, insertbackground=FG, relief="flat", font=("Segoe UI", 12), padx=8, pady=6)
+        self.topic = tk.Text(
+            left, height=3, wrap="word", bg=PANEL2, fg=FG, insertbackground=FG, relief="flat", font=("Segoe UI", 12), padx=8, pady=6
+        )
         self.topic.pack(fill="x", pady=(6, 2))
         self.topic.insert("1.0", EXAMPLES[0])
-        ex = ttk.Label(left, text="Any topic, question, story or place - English, français or العربية.  Examples ▾", style="Dim.TLabel", cursor="hand2")
+        ex = ttk.Label(
+            left, text="Any topic, question, story or place - English, français or العربية.  Examples ▾", style="Dim.TLabel", cursor="hand2"
+        )
         ex.pack(anchor="w")
         ex.bind("<Button-1>", self._examples_menu)
         eng = tk.Frame(left, bg=PANEL)
         eng.pack(fill="x", pady=(10, 0))
         self.engine = tk.StringVar(value="studio")
         for val, txt in (("studio", "★ Studio  (any topic · EN/FR/AR)"), ("classic", "Classic geography (English maps)")):
-            tk.Radiobutton(eng, text=txt, value=val, variable=self.engine, command=self._engine_changed, indicatoron=False,
-                           bg=PANEL2, fg=FG, selectcolor="#2b3d5e", activebackground="#21324f", activeforeground=FG,
-                           relief="flat", padx=10, pady=6, font=("Segoe UI Semibold", 9)).pack(side="left", expand=True, fill="x", padx=(0, 4))
+            tk.Radiobutton(
+                eng,
+                text=txt,
+                value=val,
+                variable=self.engine,
+                command=self._engine_changed,
+                indicatoron=False,
+                bg=PANEL2,
+                fg=FG,
+                selectcolor="#2b3d5e",
+                activebackground="#21324f",
+                activeforeground=FG,
+                relief="flat",
+                padx=10,
+                pady=6,
+                font=("Segoe UI Semibold", 9),
+            ).pack(side="left", expand=True, fill="x", padx=(0, 4))
 
         # ---- studio sections
         self.studio_box = tk.Frame(left, bg=PANEL)
         self.studio_box.pack(fill="x")
         c = section(self.studio_box, "1 · CONTENT")
-        combo(c, 0, "Category", "category", ["Auto Detect", "Geography", "History", "Mystery", "True Stories", "Science", "Technology",
-                                             "Business", "Education", "Documentary", "Storytelling", "Custom"], "Auto Detect")
+        combo(
+            c,
+            0,
+            "Category",
+            "category",
+            [
+                "Auto Detect",
+                "Geography",
+                "History",
+                "Mystery",
+                "True Stories",
+                "Science",
+                "Technology",
+                "Business",
+                "Education",
+                "Documentary",
+                "Storytelling",
+                "Custom",
+            ],
+            "Auto Detect",
+        )
         combo(c, 1, "Language", "lang", ["Auto", "English", "Français", "العربية"], "Auto")
-        combo(c, 2, "Production", "prod", ["Hybrid Automatic (recommended)", "VOX-inspired Documentary", "Creative Motion Graphics",
-                                           "Cinematic Documentary", "Animated Explainer", "Classic Studio (photos only)"], "Hybrid Automatic (recommended)")
+        combo(
+            c,
+            2,
+            "Production",
+            "prod",
+            [
+                "Hybrid Automatic (recommended)",
+                "VOX-inspired Documentary",
+                "Creative Motion Graphics",
+                "Cinematic Documentary",
+                "Animated Explainer",
+                "Classic Studio (photos only)",
+            ],
+            "Hybrid Automatic (recommended)",
+        )
         combo(c, 3, "Intensity", "intensity", ["Minimal", "Professional", "Highly Dynamic", "Cinematic Premium"], "Professional")
         combo(c, 4, "Mood & music", "style", ["Auto"] + STYLES, "Auto")
         combo(c, 5, "Script", "smode", list(SCRIPT_MODES), "Automatically generate script")
         self.fiction = tk.BooleanVar(value=False)
-        tk.Checkbutton(c, text="This is FICTION (labelled in the video)", variable=self.fiction, bg=PANEL2, fg=FG, selectcolor=PANEL,
-                       activebackground=PANEL2, activeforeground=FG).grid(row=6, column=0, columnspan=2, sticky="w")
-        ttk.Button(c, text="✎  Write / paste my own script…", style="Soft.TButton", command=self._edit_script).grid(row=7, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        tk.Checkbutton(
+            c,
+            text="This is FICTION (labelled in the video)",
+            variable=self.fiction,
+            bg=PANEL2,
+            fg=FG,
+            selectcolor=PANEL,
+            activebackground=PANEL2,
+            activeforeground=FG,
+        ).grid(row=6, column=0, columnspan=2, sticky="w")
+        ttk.Button(c, text="✎  Write / paste my own script…", style="Soft.TButton", command=self._edit_script).grid(
+            row=7, column=0, columnspan=2, sticky="ew", pady=(4, 0)
+        )
 
         f = section(self.studio_box, "2 · FORMAT & LENGTH")
         combo(f, 0, "Format", "sfmt", list(studio.FORMATS) + ["Custom resolution…"], "YouTube Shorts 9:16")
@@ -199,8 +320,17 @@ class App(tk.Tk):
         dur.grid(row=1, column=1, sticky="w", padx=(10, 0))
         self.dur_min = tk.IntVar(value=1)
         self.dur_sec = tk.IntVar(value=0)
-        spin_kw = dict(bg=PANEL, fg=FG, buttonbackground=PANEL2, insertbackground=FG, relief="flat", justify="center",
-                       font=("Segoe UI Semibold", 12), width=3, command=self._duration_changed)
+        spin_kw = dict(
+            bg=PANEL,
+            fg=FG,
+            buttonbackground=PANEL2,
+            insertbackground=FG,
+            relief="flat",
+            justify="center",
+            font=("Segoe UI Semibold", 12),
+            width=3,
+            command=self._duration_changed,
+        )
         self.min_spin = tk.Spinbox(dur, from_=0, to=20, textvariable=self.dur_min, **spin_kw)
         self.min_spin.pack(side="left")
         tk.Label(dur, text=" min ", bg=PANEL2, fg=FG).pack(side="left")
@@ -213,13 +343,31 @@ class App(tk.Tk):
         chips = tk.Frame(f, bg=PANEL2)
         chips.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         for lab, secs in (("0:30", 30), ("1:00", 60), ("1:30", 90), ("3:00", 180), ("5:00", 300), ("8:00", 480), ("10:00", 600)):
-            tk.Button(chips, text=lab, command=lambda v=secs: self._set_duration(v), bg=PANEL, fg=FG, relief="flat",
-                      activebackground="#21324f", activeforeground=FG, padx=6, pady=2, font=("Segoe UI", 9)).pack(side="left", padx=(0, 4))
+            tk.Button(
+                chips,
+                text=lab,
+                command=lambda v=secs: self._set_duration(v),
+                bg=PANEL,
+                fg=FG,
+                relief="flat",
+                activebackground="#21324f",
+                activeforeground=FG,
+                padx=6,
+                pady=2,
+                font=("Segoe UI", 9),
+            ).pack(side="left", padx=(0, 4))
         self.dur_info = tk.Label(f, text="", bg=PANEL2, fg=TEAL, font=("Segoe UI", 9), justify="left")
         self.dur_info.grid(row=3, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
         v = section(self.studio_box, "3 · VOICE")
-        combo(v, 0, "Narration", "snarr", ["Automatic voice (matches language)", "No narration (I record my voice)"], "Automatic voice (matches language)")
+        combo(
+            v,
+            0,
+            "Narration",
+            "snarr",
+            ["Automatic voice (matches language)", "No narration (I record my voice)"],
+            "Automatic voice (matches language)",
+        )
         combo(v, 1, "Voice", "svoice", ["Auto"] + [x["name"] for x in voices.installed()], "Auto")
         combo(v, 2, "Gender", "gender", ["Any", "Male", "Female"], "Any")
         combo(v, 3, "Speed", "speed", ["0.85x", "0.9x", "1.0x", "1.1x", "1.2x"], "1.0x")
@@ -228,16 +376,21 @@ class App(tk.Tk):
         vb = tk.Frame(v, bg=PANEL2)
         vb.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Button(vb, text="🔊 Preview voice", style="Soft.TButton", command=self._preview_voice).pack(side="left", expand=True, fill="x")
-        ttk.Button(vb, text="⬇ Install voice…", style="Soft.TButton", command=self._install_voice_menu).pack(side="left", expand=True, fill="x", padx=(6, 0))
+        ttk.Button(vb, text="⬇ Install voice…", style="Soft.TButton", command=self._install_voice_menu).pack(
+            side="left", expand=True, fill="x", padx=(6, 0)
+        )
 
         a = section(self.studio_box, "4 · ADVANCED")
         combo(a, 0, "Subtitles", "subpos", ["Lower safe area", "Lower-middle", "Very low (no app UI)"], "Lower safe area")
         self.music_on = tk.BooleanVar(value=True)
         self.sfx_on = tk.BooleanVar(value=True)
         for i, (txt, var) in enumerate((("Background music", self.music_on), ("Sound effects", self.sfx_on))):
-            tk.Checkbutton(a, text=txt, variable=var, bg=PANEL2, fg=FG, selectcolor=PANEL, activebackground=PANEL2,
-                           activeforeground=FG).grid(row=1, column=i, sticky="w")
-        ttk.Button(a, text="🗂  Previous projects…", style="Soft.TButton", command=self._projects).grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+            tk.Checkbutton(
+                a, text=txt, variable=var, bg=PANEL2, fg=FG, selectcolor=PANEL, activebackground=PANEL2, activeforeground=FG
+            ).grid(row=1, column=i, sticky="w")
+        ttk.Button(a, text="🗂  Previous projects…", style="Soft.TButton", command=self._projects).grid(
+            row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0)
+        )
         self.user_script = ""
 
         # ---- classic sections (original pipeline, unchanged)
@@ -246,14 +399,36 @@ class App(tk.Tk):
         combo(k, 0, "Duration", "duration", list(config.DURATIONS), "5 minutes")
         combo(k, 1, "Format", "fmt", list(config.FORMATS), list(config.FORMATS)[0])
         combo(k, 2, "Narration", "narration", ["Piper voice (automatic)", "None - I will record my own voice"], "Piper voice (automatic)")
-        combo(k, 3, "Narrator voice", "voice", config.list_voices() or ["(run setup.bat)"],
-              config.DEFAULT_VOICE if config.DEFAULT_VOICE in config.list_voices() else (config.list_voices() or ["(run setup.bat)"])[0])
+        combo(
+            k,
+            3,
+            "Narrator voice",
+            "voice",
+            config.list_voices() or ["(run setup.bat)"],
+            config.DEFAULT_VOICE if config.DEFAULT_VOICE in config.list_voices() else (config.list_voices() or ["(run setup.bat)"])[0],
+        )
         self.hidetail = tk.BooleanVar(value=(config.NE_DIR / "ne_10m_admin_0_countries.geojson").exists())
-        tk.Checkbutton(k, text="High-detail borders (1:10m, slower)", variable=self.hidetail, bg=PANEL2, fg=FG, selectcolor=PANEL,
-                       activebackground=PANEL2, activeforeground=FG).grid(row=4, column=0, columnspan=2, sticky="w")
+        tk.Checkbutton(
+            k,
+            text="High-detail borders (1:10m, slower)",
+            variable=self.hidetail,
+            bg=PANEL2,
+            fg=FG,
+            selectcolor=PANEL,
+            activebackground=PANEL2,
+            activeforeground=FG,
+        ).grid(row=4, column=0, columnspan=2, sticky="w")
         self.use_llm = tk.BooleanVar(value=True)
-        tk.Checkbutton(left, text="Use local AI model if installed (Ollama)", variable=self.use_llm, bg=PANEL, fg=DIM, selectcolor=PANEL2,
-                       activebackground=PANEL, activeforeground=FG).pack(anchor="w", pady=(8, 0))
+        tk.Checkbutton(
+            left,
+            text="Use local AI model if installed (Ollama)",
+            variable=self.use_llm,
+            bg=PANEL,
+            fg=DIM,
+            selectcolor=PANEL2,
+            activebackground=PANEL,
+            activeforeground=FG,
+        ).pack(anchor="w", pady=(8, 0))
 
         self.go = ttk.Button(left, text="▶  GENERATE VIDEO", style="Go.TButton", command=self._generate)
         self.go.pack(fill="x", pady=(12, 6))
@@ -293,8 +468,16 @@ class App(tk.Tk):
         prev = ttk.Frame(right, style="Panel.TFrame")
         prev.grid(row=2, column=0, sticky="ew")
         prev.columnconfigure(0, weight=1)
-        self.preview = tk.Label(prev, bg="#060b14", text="🎬\n\nScene previews appear here while rendering", fg=DIM, width=80, height=18,
-                                font=("Segoe UI", 11), justify="center")
+        self.preview = tk.Label(
+            prev,
+            bg="#060b14",
+            text="🎬\n\nScene previews appear here while rendering",
+            fg=DIM,
+            width=80,
+            height=18,
+            font=("Segoe UI", 11),
+            justify="center",
+        )
         self.preview.grid(row=0, column=0, sticky="nsew")
         side = ttk.Frame(prev, style="Panel.TFrame")
         side.grid(row=0, column=1, sticky="ns", padx=(12, 0))
@@ -304,15 +487,30 @@ class App(tk.Tk):
         self.play_btn.pack(fill="x", pady=2)
         self.folder_btn = ttk.Button(side, text="📂  Open output folder", style="Soft.TButton", command=self._open_folder)
         self.folder_btn.pack(fill="x", pady=2)
-        self.kit_btn = ttk.Button(side, text="📝  Title / description / tags", style="Soft.TButton", command=self._open_kit, state="disabled")
+        self.kit_btn = ttk.Button(
+            side, text="📝  Title / description / tags", style="Soft.TButton", command=self._open_kit, state="disabled"
+        )
         self.kit_btn.pack(fill="x", pady=2)
-        self.script_btn = ttk.Button(side, text="📄  Script & fact-check", style="Soft.TButton", command=self._open_script, state="disabled")
+        self.script_btn = ttk.Button(
+            side, text="📄  Script & fact-check", style="Soft.TButton", command=self._open_script, state="disabled"
+        )
         self.script_btn.pack(fill="x", pady=2)
         ttk.Label(side, text="Videos are never uploaded\nautomatically.", style="Dim.TLabel", justify="left").pack(anchor="w", pady=(10, 0))
 
         ttk.Label(right, text="ACTIVITY LOG", style="H2.TLabel").grid(row=3, column=0, sticky="nw", pady=(14, 0))
-        self.logbox = tk.Text(right, height=10, bg="#060b14", fg="#b9c5d8", relief="flat", font=("Consolas", 9), wrap="word",
-                              padx=10, pady=8, highlightthickness=1, highlightbackground=LINE)
+        self.logbox = tk.Text(
+            right,
+            height=10,
+            bg="#060b14",
+            fg="#b9c5d8",
+            relief="flat",
+            font=("Consolas", 9),
+            wrap="word",
+            padx=10,
+            pady=8,
+            highlightthickness=1,
+            highlightbackground=LINE,
+        )
         self.logbox.grid(row=4, column=0, sticky="nsew", pady=(4, 0))
         right.rowconfigure(4, weight=1)
 
@@ -336,8 +534,9 @@ class App(tk.Tk):
             row.pack(fill="x", pady=1)
             dot = tk.Label(row, text="○", fg="#3a4a66", bg=PANEL, font=("Segoe UI Symbol", 11), width=2)
             dot.pack(side="left")
-            tk.Label(row, text=f"{i:>2}. {name}" if self._is_studio() else name, bg=PANEL, fg=FG, width=24, anchor="w",
-                     font=("Segoe UI", 9)).pack(side="left")
+            tk.Label(
+                row, text=f"{i:>2}. {name}" if self._is_studio() else name, bg=PANEL, fg=FG, width=24, anchor="w", font=("Segoe UI", 9)
+            ).pack(side="left")
             msg = tk.Label(row, text="waiting", bg=PANEL, fg=DIM, anchor="w", font=("Segoe UI", 8), wraplength=190, justify="left")
             msg.pack(side="left", fill="x")
             self.stage_rows[key] = (dot, msg)
@@ -350,14 +549,17 @@ class App(tk.Tk):
                 return int(var.get() or 0)
             except Exception:  # noqa: BLE001 - half-typed value in the box
                 return 0
+
         m, sec = val(self.dur_min), val(self.dur_sec)
         return max(15, min(1200, m * 60 + sec))
 
     def _format_changed(self):
         if self.sfmt.get().startswith("Custom"):
             from tkinter import simpledialog
-            v = simpledialog.askstring("Custom resolution", "Width x height in pixels (e.g. 1080x1350 or 1280x720):",
-                                       initialvalue="1080x1350", parent=self)
+
+            v = simpledialog.askstring(
+                "Custom resolution", "Width x height in pixels (e.g. 1080x1350 or 1280x720):", initialvalue="1080x1350", parent=self
+            )
             try:
                 w, h = [int(x) for x in v.lower().replace(" ", "").split("x")]
                 if not (320 <= w <= 3840 and 320 <= h <= 3840):
@@ -377,6 +579,7 @@ class App(tk.Tk):
     def _duration_changed(self):
         d = self._duration_seconds()
         from ggt.studio_script import WPS
+
         L = LANG_CODE.get(self.lang.get(), "auto")
         wps = WPS.get(L if L != "auto" else "en", 2.5)
         words = int(d * wps * (0.80 if d <= 90 else 0.86))
@@ -384,9 +587,11 @@ class App(tk.Tk):
         hint = ""
         if vertical and d > 180:
             hint = "\n⚠ YouTube Shorts are limited to 3 minutes - choose 16:9 for longer videos."
-        est = d * (6.0 if vertical else 4.5) / 60          # measured: ~6 s of work per second of 9:16 video, ~4.5 s for 16:9
-        self.dur_info.configure(text=f"{d // 60}:{d % 60:02d} → about {words} words of narration, ~{max(2, words // 22)} scenes."
-                                     f"\nRendering takes roughly {max(1, round(est * 0.7))}-{max(2, round(est * 1.5))} min on this PC.{hint}")
+        est = d * (6.0 if vertical else 4.5) / 60  # measured: ~6 s of work per second of 9:16 video, ~4.5 s for 16:9
+        self.dur_info.configure(
+            text=f"{d // 60}:{d % 60:02d} → about {words} words of narration, ~{max(2, words // 22)} scenes."
+            f"\nRendering takes roughly {max(1, round(est * 0.7))}-{max(2, round(est * 1.5))} min on this PC.{hint}"
+        )
 
     # voice status -----------------------------------------------------
     def _options_changed(self):
@@ -394,6 +599,7 @@ class App(tk.Tk):
             return
         self._duration_changed()
         from ggt.topic import detect_language
+
         L = LANG_CODE.get(self.lang.get(), "auto")
         if L == "auto":
             L = detect_language(" ".join(self.topic.get("1.0", "end").split()) or "x")
@@ -408,8 +614,11 @@ class App(tk.Tk):
             pick = self.svoice.get() if self.svoice.get() != "Auto" else voices.choose(L, self.gender.get().lower())
             txt, col = f"✓ {lname} voice ready: {pick}", GREEN
         elif L == "ar":
-            txt, col = ("⬇ No Arabic voice yet - ar_JO-kareem-medium will be downloaded when you press Generate "
-                        "(you'll be asked once: its licence is not stated).", GOLD)
+            txt, col = (
+                "⬇ No Arabic voice yet - ar_JO-kareem-medium will be downloaded when you press Generate "
+                "(you'll be asked once: its licence is not stated).",
+                GOLD,
+            )
         else:
             safe = [n for n, v in voices.CATALOG.items() if v["lang"] == L and not v.get("warning")]
             txt, col = f"⬇ No {lname} voice yet - {safe[0] if safe else '?'} will be downloaded automatically (free).", TEAL
@@ -418,11 +627,12 @@ class App(tk.Tk):
     def _confirm_voice(self, opts):
         """Arabic has only one free voice and its licence is unclear: ask once, remember the answer."""
         from ggt.topic import detect_language
+
         L = opts["lang"] if opts["lang"] != "auto" else detect_language(opts["topic"])
         if opts["narration"] == "none" or voices.installed(L):
             return True
         if not any(v.get("warning") for v in voices.CATALOG.values() if v["lang"] == L):
-            return True                                   # a free voice with a clear licence is downloaded automatically
+            return True  # a free voice with a clear licence is downloaded automatically
         prefs = _prefs()
         if prefs.get("accept_unclear_voice_" + L):
             opts["accept_unclear_voice"] = True
@@ -434,7 +644,8 @@ class App(tk.Tk):
             "It is fine for testing and personal videos; check its licence before monetising.\n\n"
             "Yes = download it now and use it (you won't be asked again)\n"
             "No = make this video without narration (empty voice track for your own recording)\n"
-            "Cancel = stop")
+            "Cancel = stop",
+        )
         if ans is None:
             return False
         if ans:
@@ -467,6 +678,7 @@ class App(tk.Tk):
                 self.smode.set("User-provided script")
             self._log(f"Script saved ({len(self.user_script.split())} words).")
             win.destroy()
+
         ttk.Button(win, text="Save script", style="Go.TButton", command=save).pack(fill="x", padx=10, pady=(0, 10))
 
     def _studio_options(self):
@@ -476,34 +688,56 @@ class App(tk.Tk):
         prod = self.prod.get().replace(" (recommended)", "")
         prod = "Classic Studio" if prod.startswith("Classic Studio") else prod
         cat = self.category.get()
-        cat = {"Auto Detect": "auto", "True Stories": "documentary", "Technology": "science", "Business": "documentary",
-               "Education": "science"}.get(cat, cat.lower())
-        return {"prod_style": prod, "intensity": self.intensity.get(), "custom_size": self.custom_size,
-                "category_label": self.category.get(),
-                "topic": " ".join(self.topic.get("1.0", "end").split()), "category": cat,
-                "lang": LANG_CODE[self.lang.get()], "format": self.sfmt.get() if not self.sfmt.get().startswith("Custom") else "Custom",
-                "duration": dur,
-                "style": "auto" if self.style.get() == "Auto" else self.style.get(), "script_mode": SCRIPT_MODES[self.smode.get()],
-                "user_script": self.user_script, "narration": "none" if self.snarr.get().startswith("No") else
-                (self.svoice.get() if self.svoice.get() != "Auto" else "auto"), "gender": self.gender.get().lower(),
-                "speed": sp, "music": self.music_on.get(), "sfx": self.sfx_on.get(), "subtitle_y": subpos, "fiction_ok": self.fiction.get(),
-                "use_llm": self.use_llm.get()}
+        cat = {
+            "Auto Detect": "auto",
+            "True Stories": "documentary",
+            "Technology": "science",
+            "Business": "documentary",
+            "Education": "science",
+        }.get(cat, cat.lower())
+        return {
+            "prod_style": prod,
+            "intensity": self.intensity.get(),
+            "custom_size": self.custom_size,
+            "category_label": self.category.get(),
+            "topic": " ".join(self.topic.get("1.0", "end").split()),
+            "category": cat,
+            "lang": LANG_CODE[self.lang.get()],
+            "format": self.sfmt.get() if not self.sfmt.get().startswith("Custom") else "Custom",
+            "duration": dur,
+            "style": "auto" if self.style.get() == "Auto" else self.style.get(),
+            "script_mode": SCRIPT_MODES[self.smode.get()],
+            "user_script": self.user_script,
+            "narration": "none" if self.snarr.get().startswith("No") else (self.svoice.get() if self.svoice.get() != "Auto" else "auto"),
+            "gender": self.gender.get().lower(),
+            "speed": sp,
+            "music": self.music_on.get(),
+            "sfx": self.sfx_on.get(),
+            "subtitle_y": subpos,
+            "fiction_ok": self.fiction.get(),
+            "use_llm": self.use_llm.get(),
+        }
 
     def _preview_voice(self):
         o = self._studio_options()
         from ggt.topic import detect_language
+
         L = o["lang"] if o["lang"] != "auto" else detect_language(o["topic"])
         name = o["narration"] if o["narration"] not in ("auto", "none") else voices.choose(L, o["gender"])
         if not name:
             messagebox.showwarning("No voice", voices.missing_voice_message(L))
             return
-        text = {"en": "This is how your documentary narration will sound.", "fr": "Voici comment sonnera la narration de votre vidéo.",
-                "ar": "هكذا سيبدو صوت التعليق في الفيديو."}[L]
+        text = {
+            "en": "This is how your documentary narration will sound.",
+            "fr": "Voici comment sonnera la narration de votre vidéo.",
+            "ar": "هكذا سيبدو صوت التعليق في الفيديو.",
+        }[L]
 
         def work():
             try:
                 from ggt.tts import TTS
                 from ggt.story import synth_line
+
                 out = config.CACHE_DIR / f"voice_preview_{name}.wav"
                 tts = TTS(voice=name, length_scale=round(1 / o["speed"], 3), engine="piper")
                 synth_line(tts, {"voice_pitch": 0.94 if voices.CATALOG.get(name, {}).get("gender") == "male" else 1.0}, text, None, out)
@@ -511,6 +745,7 @@ class App(tk.Tk):
                 _open(out)
             except Exception as e:  # noqa: BLE001
                 self.q.put({"type": "log", "msg": f"Voice preview failed: {e}"})
+
         threading.Thread(target=work, daemon=True).start()
 
     def _install_voice_menu(self):
@@ -523,8 +758,9 @@ class App(tk.Tk):
 
     def _install_voice(self, name):
         info = voices.CATALOG[name]
-        if info.get("warning") and not messagebox.askyesno("Licence warning", f"{name}: {info['license']}.\n"
-                                                           "Check the licence before using it in monetised videos. Download anyway?"):
+        if info.get("warning") and not messagebox.askyesno(
+            "Licence warning", f"{name}: {info['license']}.\nCheck the licence before using it in monetised videos. Download anyway?"
+        ):
             return
         self._log(f"Downloading voice {name}...")
 
@@ -535,6 +771,7 @@ class App(tk.Tk):
                 self.q.put({"type": "voices_changed"})
             except Exception as e:  # noqa: BLE001
                 self.q.put({"type": "log", "msg": f"Voice download failed: {e}"})
+
         threading.Thread(target=work, daemon=True).start()
 
     def _projects(self):
@@ -564,6 +801,7 @@ class App(tk.Tk):
             self.play_btn.configure(state="normal" if p["video"] else "disabled")
             self._log(f"Settings loaded from {Path(p['folder']).name}")
             win.destroy()
+
         row = ttk.Frame(win, style="Panel.TFrame")
         row.pack(fill="x", padx=10, pady=(0, 10))
         ttk.Button(row, text="Reuse these settings", style="Go.TButton", command=load).pack(side="left", expand=True, fill="x")
@@ -585,9 +823,15 @@ class App(tk.Tk):
         self.smode.set(inv_mode.get(o.get("script_mode", "auto"), "Automatically generate script"))
         self.user_script = o.get("user_script", "")
         self.snarr.set("No narration (I record my voice)" if o.get("narration") == "none" else "Automatic voice (matches language)")
-        self.music_on.set(o.get("music", True)); self.sfx_on.set(o.get("sfx", True)); self.fiction.set(o.get("fiction_ok", False))
+        self.music_on.set(o.get("music", True))
+        self.sfx_on.set(o.get("sfx", True))
+        self.fiction.set(o.get("fiction_ok", False))
         ps = o.get("prod_style", "Hybrid Automatic")
-        self.prod.set("Hybrid Automatic (recommended)" if ps == "Hybrid Automatic" else ("Classic Studio (photos only)" if ps == "Classic Studio" else ps))
+        self.prod.set(
+            "Hybrid Automatic (recommended)"
+            if ps == "Hybrid Automatic"
+            else ("Classic Studio (photos only)" if ps == "Classic Studio" else ps)
+        )
         self.intensity.set(o.get("intensity", "Professional"))
         if o.get("category_label"):
             self.category.set(o["category_label"])
@@ -608,6 +852,7 @@ class App(tk.Tk):
             res = deps.check_all(online=False)
             missing = [r for r in res if r["level"] == deps.REQUIRED and not r["ok"]]
             self.q.put({"type": "deps", "missing": missing, "res": res})
+
         threading.Thread(target=work, daemon=True).start()
 
     def _deps_dialog(self):
@@ -616,6 +861,7 @@ class App(tk.Tk):
         def work():
             text, ok, _ = deps.write_report(online=True)
             self.q.put({"type": "deps_text", "text": text, "ok": ok})
+
         threading.Thread(target=work, daemon=True).start()
 
     def _generate(self):
@@ -624,7 +870,8 @@ class App(tk.Tk):
             messagebox.showwarning("Topic needed", "Please type a video topic first.")
             return
         for key, (dot, msg) in self.stage_rows.items():
-            dot.configure(fg="#3a4a66", text="○"); msg.configure(text="waiting", fg=DIM)
+            dot.configure(fg="#3a4a66", text="○")
+            msg.configure(text="waiting", fg=DIM)
         self.pbar["value"] = 0
         self.pct.configure(text="0%")
         self.step_lbl.configure(text="Starting…")
@@ -651,6 +898,7 @@ class App(tk.Tk):
                     self.q.put({"type": "error", "msg": str(e)})
                 finally:
                     self.q.put({"type": "worker_done"})
+
             self.worker = threading.Thread(target=swork, daemon=True)
             self.worker.start()
             return
@@ -662,13 +910,24 @@ class App(tk.Tk):
 
         def work():
             from ggt import pipeline
+
             try:
-                pipeline.run(topic, dur, fmt, voice=voice, detail=detail, use_llm=self.use_llm.get(),
-                             callback=self.q.put, cancel_event=self.cancel_event, narration_mode=narration_mode)
+                pipeline.run(
+                    topic,
+                    dur,
+                    fmt,
+                    voice=voice,
+                    detail=detail,
+                    use_llm=self.use_llm.get(),
+                    callback=self.q.put,
+                    cancel_event=self.cancel_event,
+                    narration_mode=narration_mode,
+                )
             except Exception as e:  # already reported through callback
                 self.q.put({"type": "log", "msg": f"ERROR: {e}"})
             finally:
                 self.q.put({"type": "worker_done"})
+
         self.worker = threading.Thread(target=work, daemon=True)
         self.worker.start()
 
@@ -762,7 +1021,7 @@ class App(tk.Tk):
             for b in (self.play_btn, self.kit_btn, self.script_btn):
                 b.configure(state="normal")
             r = ev["report"]
-            self._log(f"DONE: {Path(r['video']).name}  ({r['duration_s']/60:.1f} min video, made in {r['render_minutes']:.1f} min)")
+            self._log(f"DONE: {Path(r['video']).name}  ({r['duration_s'] / 60:.1f} min video, made in {r['render_minutes']:.1f} min)")
             self._filmstrip(ev["video"])
         elif t == "error":
             if self.stage_rows.get(getattr(self, "_cur_stage", ""), None):
@@ -771,7 +1030,8 @@ class App(tk.Tk):
             self.step_lbl.configure(text="✗ Stopped - see the message.")
             for key, (dot, msg) in self.stage_rows.items():
                 if dot.cget("fg") == GOLD:
-                    dot.configure(fg=RED, text="✗"); msg.configure(text="stopped - see message")
+                    dot.configure(fg=RED, text="✗")
+                    msg.configure(text="stopped - see message")
             messagebox.showerror("Production stopped", f"{ev['msg']}\n\nThe project folder and logs\\ggt.log contain the details.")
         elif t == "cancelled":
             self._log("Production cancelled.")
@@ -782,8 +1042,10 @@ class App(tk.Tk):
             if ev["missing"]:
                 names = "\n".join(f"• {m['name']}: {m['fix']}" for m in ev["missing"])
                 self._log("Missing components:\n" + names)
-                messagebox.showwarning("Setup needed", "Some required components are missing:\n\n" + names +
-                                       "\n\nDouble-click setup.bat in the app folder to install them.")
+                messagebox.showwarning(
+                    "Setup needed",
+                    "Some required components are missing:\n\n" + names + "\n\nDouble-click setup.bat in the app folder to install them.",
+                )
             else:
                 self._log("All required components found. Ready.")
         elif t == "deps_text":
@@ -802,6 +1064,7 @@ class App(tk.Tk):
     def _show_image(self, label, path, width):
         try:
             from PIL import Image, ImageTk
+
             im = Image.open(path)
             im.thumbnail((width, width))
             ph = ImageTk.PhotoImage(im)
@@ -816,6 +1079,7 @@ class App(tk.Tk):
             try:
                 from PIL import Image
                 from ggt import compose
+
                 info = compose.probe(video)
                 dur = float(info.get("format", {}).get("duration", 10))
                 tiles = []
@@ -836,11 +1100,13 @@ class App(tk.Tk):
                 self.q.put({"type": "preview_frame", "path": str(out)})
             except Exception as e:
                 self.q.put({"type": "log", "msg": f"(filmstrip failed: {e})"})
+
         threading.Thread(target=work, daemon=True).start()
 
 
 def _prefs():
     import json
+
     p = config.DATA / "user_prefs.json"
     try:
         return json.loads(p.read_text(encoding="utf-8"))
@@ -850,6 +1116,7 @@ def _prefs():
 
 def _save_prefs(d):
     import json
+
     (config.DATA / "user_prefs.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
 
 

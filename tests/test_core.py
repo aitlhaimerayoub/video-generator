@@ -1,4 +1,5 @@
 """Unit tests. Run: .venv\\Scripts\\python.exe -m unittest discover -s tests -v"""
+
 import sys
 import tempfile
 import unittest
@@ -63,19 +64,32 @@ class TestFactCheck(unittest.TestCase):
         w = world()
         eg = w.find_country("Egypt")
         text = "Egypt's capital is Cairo. The Nile flows north through Egypt."
-        return {"countries": ["EGY"], "features": ["nile"],
-                "pages": [{"title": "t", "url": "u", "lead": text, "sections": {"_lead": text}}],
-                "facts": {"EGY": {"name": "Egypt", "a3": "EGY", "iso3": "EGY", "ne_area_km2": eg.area_km2, "ne_pop_est": eg.pop_est,
-                                  "wikidata": {"population": 1.0e8, "area_km2": 1001450, "capital": "Cairo"},
-                                  "worldbank": {"population": 1.02e8, "area_km2": 1001450}}}}
+        return {
+            "countries": ["EGY"],
+            "features": ["nile"],
+            "pages": [{"title": "t", "url": "u", "lead": text, "sections": {"_lead": text}}],
+            "facts": {
+                "EGY": {
+                    "name": "Egypt",
+                    "a3": "EGY",
+                    "iso3": "EGY",
+                    "ne_area_km2": eg.area_km2,
+                    "ne_pop_est": eg.pop_est,
+                    "wikidata": {"population": 1.0e8, "area_km2": 1001450, "capital": "Cairo"},
+                    "worldbank": {"population": 1.02e8, "area_km2": 1001450},
+                }
+            },
+        }
 
     def test_river_failure_does_not_stop_factcheck(self):
         from ggt import factcheck
+
         w = world()
         orig = w.rivers_through
 
         def boom(c, *a, **k):
             raise ValueError("need at least one array to concatenate")
+
         w.rivers_through = boom
         try:
             verified, sheet = factcheck.verify(self._research(), w)
@@ -90,6 +104,7 @@ class TestFactCheck(unittest.TestCase):
 
     def test_river_verified_only_with_geometry_and_text(self):
         from ggt import factcheck
+
         verified, sheet = factcheck.verify(self._research(), world())
         self.assertIn("Nile", verified["EGY"].get("rivers", []))
 
@@ -97,6 +112,7 @@ class TestFactCheck(unittest.TestCase):
 class TestSubtitlesAndScript(unittest.TestCase):
     def test_chunks_cover_sentence_and_are_monotonic(self):
         from ggt.render.overlays import chunk_subtitles
+
         txt = "That works out to an average of 111 people per square kilometre, but averages hide the real story: people are not spread evenly."
         ch = chunk_subtitles(txt, 1.0, 7.0, 1920, 1080)
         self.assertEqual(" ".join(c[2] for c in ch), txt)
@@ -107,12 +123,14 @@ class TestSubtitlesAndScript(unittest.TestCase):
 
     def test_srt_format(self):
         from ggt.compose import srt_time
+
         self.assertEqual(srt_time(3661.5), "01:01:01,500")
 
 
 class TestValidation(unittest.TestCase):
     def test_missing_video_is_a_failure(self):
         from ggt.pipeline import validate_output
+
         with tempfile.TemporaryDirectory() as d:
             self.assertTrue(validate_output({"video": str(Path(d) / "nope.mp4")}))
 
@@ -128,6 +146,7 @@ class TestStoryMode(unittest.TestCase):
     def test_timeline_is_exactly_three_minutes(self):
         import json
         from ggt import story
+
         st = json.loads(self.STORY.read_text(encoding="utf-8"))
         specs, srt = story.build_specs(st, 1920, 1080, 30)
         self.assertEqual(sum(s["frames"] for s in specs), 5400)
@@ -138,6 +157,7 @@ class TestStoryMode(unittest.TestCase):
 
     def test_validator_accepts_voice_over_ready_mode(self):
         from ggt.pipeline import validate_output
+
         # with narration_mode "none" a silent voice engine must not be reported as a problem
         probs = validate_output({"video": "missing.mp4", "narration_mode": "none", "voice_engine": "silent"})
         self.assertTrue(all("silent placeholder" not in p for p in probs))
@@ -146,10 +166,11 @@ class TestStoryMode(unittest.TestCase):
 class TestIllustrated(unittest.TestCase):
     def test_character_is_consistent_and_has_sticker_outline(self):
         from ggt.render.characters import Character
+
         c = Character("yusuf", 200)
         a, _ = c.render({"action": "idle", "t": 0.5})
         b, _ = c.render({"action": "idle", "t": 0.5})
-        self.assertEqual(a.tobytes(), b.tobytes())           # same pose -> identical drawing
+        self.assertEqual(a.tobytes(), b.tobytes())  # same pose -> identical drawing
         self.assertTrue(a.getchannel("A").getextrema()[1] == 255)
         # the outermost opaque ring is the near-white sticker border
         alpha = a.getchannel("A")
@@ -159,6 +180,7 @@ class TestIllustrated(unittest.TestCase):
 
     def test_all_designs_render_all_actions(self):
         from ggt.render.characters import Character, DESIGNS
+
         for d in DESIGNS:
             for act in ("idle", "walk", "point", "wave", "talk"):
                 img, anchor = Character(d, 120).render({"action": act, "t": 0.3, "facing": -1})

@@ -1,6 +1,7 @@
 """Render a hand-authored story. Usage: python scripts/make_story_video.py stories/<file>.json [--no-voice]
 
 Stories with "narration_engine": "piper" are narrated with a local Piper voice; --no-voice forces a voice-over-ready render."""
+
 import json
 import sys
 from pathlib import Path
@@ -14,7 +15,9 @@ if __name__ == "__main__":
     try:
         rep = story.run(path, callback=lambda m: print(m, flush=True), narration="none" if "--no-voice" in sys.argv else None)
     except Exception as e:
-        import traceback; traceback.print_exc()
+        import traceback
+
+        traceback.print_exc()
         print(f"\nFAILED: {e}")
         sys.exit(1)
     print(json.dumps(rep, ensure_ascii=False, indent=1))

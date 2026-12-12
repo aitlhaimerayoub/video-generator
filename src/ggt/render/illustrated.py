@@ -3,6 +3,7 @@ inked coastlines, soft land shadow, terracotta territories and dashed animated r
 
 Everything is procedural (numpy + matplotlib + Pillow) so it runs on CPU with modest memory.
 """
+
 import math
 from functools import lru_cache
 
@@ -36,11 +37,11 @@ RANGES = {
     "cantabrian": [(-7.2, 43.0), (-5.5, 43.05), (-4.0, 43.05)],
     "pyrenees": [(-1.5, 43.0), (0.0, 42.75), (1.5, 42.55), (2.8, 42.45)],
     "alps": [(6.0, 44.5), (7.0, 45.8), (8.5, 46.4), (10.5, 46.6), (13.0, 46.9)],
-}      # numpy work per pixel is heavier than plain rendering
+}  # numpy work per pixel is heavier than plain rendering
 
-PAPER = np.array([236, 220, 186], np.float32)        # parchment
-PAPER_EDGE = np.array([206, 176, 128], np.float32)   # hand-coloured coastal band
-INK = (78, 50, 30)                                   # sepia ink
+PAPER = np.array([236, 220, 186], np.float32)  # parchment
+PAPER_EDGE = np.array([206, 176, 128], np.float32)  # hand-coloured coastal band
+INK = (78, 50, 30)  # sepia ink
 SEA_SHALLOW = np.array([58, 150, 150], np.float32)
 SEA_DEEP = np.array([18, 78, 96], np.float32)
 CONTOUR = np.array([150, 210, 205], np.float32)
@@ -86,14 +87,22 @@ def tiled(tex, h, w, scale=1.0):
     tex = _mirror(tex)
     if scale != 1.0:
         n = max(64, int(tex.shape[0] * scale))
-        tex = np.asarray(Image.fromarray(((tex - 0.8) / 0.4 * 255).clip(0, 255).astype(np.uint8)).resize((n, n), Image.Resampling.BILINEAR),
-                         np.float32) / 255 * 0.4 + 0.8
+        tex = (
+            np.asarray(
+                Image.fromarray(((tex - 0.8) / 0.4 * 255).clip(0, 255).astype(np.uint8)).resize((n, n), Image.Resampling.BILINEAR),
+                np.float32,
+            )
+            / 255
+            * 0.4
+            + 0.8
+        )
     reps = (h // tex.shape[0] + 1, w // tex.shape[1] + 1)
     return np.tile(tex, reps)[:h, :w]
 
 
 def render_illustrated_base(proj, region, scale, out_h=1080):
     from scipy.ndimage import distance_transform_edt, gaussian_filter
+
     w, h = (region[2] - region[0]) * scale, (region[3] - region[1]) * scale
     if w * h > MAX_PIXELS_ILLU:
         scale *= math.sqrt(MAX_PIXELS_ILLU / (w * h))
@@ -181,8 +190,11 @@ def _peak(d, x, y, h, wdt, u, rng):
             mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
             nx, ny = -(b[1] - a[1]), (b[0] - a[0])
             cx, cy = mx + nx * bulge, my + ny * bulge
-            out.append(((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * cx + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * cy + t * t * b[1]))
+            out.append(
+                ((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * cx + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * cy + t * t * b[1])
+            )
         return out
+
     left = curve(base_l, top, -0.08)
     right = curve(top, base_r, -0.08)
     d.polygon(left + right[1:], fill=(220, 198, 158, 255))
@@ -239,13 +251,14 @@ def paper_overlay(W, H):
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((x - W / 2) / (W / 2)) ** 2 * 0.9 + ((y - H / 2) / (H / 2)) ** 2)
     vig = 1 - 0.32 * np.clip((r - 0.55) / 0.75, 0, 1) ** 1.8
-    m = (tex * vig)
+    m = tex * vig
     warm = np.stack([m * 1.0, m * 0.97, m * 0.9], -1)
     return Image.fromarray(np.clip(warm * 255, 0, 255).astype(np.uint8), "RGB")
 
 
 def apply_paper(frame):
     from PIL import ImageChops
+
     W, H = frame.size
     rgb = ImageChops.multiply(frame.convert("RGB"), paper_overlay(W, H))
     out = rgb.convert("RGBA")
@@ -298,9 +311,11 @@ def draw_dashed_route(frame, pts, progress, t, u, color=ROUTE, width=6, dash=26,
         tip, prev = Q[-1], Q[max(0, len(Q) - 4)]
         ang = math.atan2(tip[1] - prev[1], tip[0] - prev[0])
         R = 16 * u * ss
-        tri = [(tip[0] + math.cos(ang) * R * 0.7, tip[1] + math.sin(ang) * R * 0.7),
-               (tip[0] + math.cos(ang + 2.4) * R, tip[1] + math.sin(ang + 2.4) * R),
-               (tip[0] + math.cos(ang - 2.4) * R, tip[1] + math.sin(ang - 2.4) * R)]
+        tri = [
+            (tip[0] + math.cos(ang) * R * 0.7, tip[1] + math.sin(ang) * R * 0.7),
+            (tip[0] + math.cos(ang + 2.4) * R, tip[1] + math.sin(ang + 2.4) * R),
+            (tip[0] + math.cos(ang - 2.4) * R, tip[1] + math.sin(ang - 2.4) * R),
+        ]
         d.polygon(tri, fill=color + (255,), outline=(250, 240, 214, 255))
     frame.alpha_composite(layer.reduce(ss), (x0, y0))
     return vis[-1]
@@ -336,12 +351,22 @@ def compass_rose(size):
 def ink_label_sprite(text, size, color=INK, halo=(244, 232, 206)):
     from . import overlays as O
     from . import style as S
-    return O.text_sprite(text, S.FONT_AR_TITLE if size >= 40 else S.FONT_AR_BODY, int(size), color, stroke=max(2, int(size * 0.09)),
-                         shadow=False, tracking=0, stroke_fill=halo)
+
+    return O.text_sprite(
+        text,
+        S.FONT_AR_TITLE if size >= 40 else S.FONT_AR_BODY,
+        int(size),
+        color,
+        stroke=max(2, int(size * 0.09)),
+        shadow=False,
+        tracking=0,
+        stroke_fill=halo,
+    )
 
 
 @lru_cache(maxsize=8)
-def _unused(): pass
+def _unused():
+    pass
 
 
 @lru_cache(maxsize=8)
@@ -362,6 +387,7 @@ def city_marker(r):
 def cartouche(text, sub, W, H):
     """Antique title cartouche: parchment banner with curled ends, ink border and Arabic title."""
     from . import style as S
+
     u = H / 1080
     fnt = S.font(S.FONT_AR_TITLE, int(64 * u))
     fs = S.font(S.FONT_AR_BODY, int(30 * u))
@@ -372,8 +398,14 @@ def cartouche(text, sub, W, H):
     img = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     pad = 26 * u * ss
-    body = [(pad, 8 * ss), (w * ss - pad, 8 * ss), (w * ss - pad * 0.4, h * ss * 0.5), (w * ss - pad, h * ss - 8 * ss),
-            (pad, h * ss - 8 * ss), (pad * 0.4, h * ss * 0.5)]
+    body = [
+        (pad, 8 * ss),
+        (w * ss - pad, 8 * ss),
+        (w * ss - pad * 0.4, h * ss * 0.5),
+        (w * ss - pad, h * ss - 8 * ss),
+        (pad, h * ss - 8 * ss),
+        (pad * 0.4, h * ss * 0.5),
+    ]
     d.polygon(body, fill=(240, 226, 192, 245), outline=INK + (255,), width=3 * ss)
     inner = [(x + (12 * u * ss if x < w * ss / 2 else -12 * u * ss), y + (8 * u * ss if y < h * ss / 2 else -8 * u * ss)) for x, y in body]
     d.polygon(inner, outline=TERRACOTTA + (255,), width=2 * ss)
@@ -411,6 +443,7 @@ def panel_text(text, W, H, size=76, max_w=0.80, style="parchment"):
     """Large wrapped Arabic text on a parchment panel with ink border (hooks, final lines)."""
     from . import style as S
     from . import overlays as O
+
     u = min(W, H) / 1080
     fnt = S.font(S.FONT_AR_TITLE, int(size * u))
     lines = O.wrap(text, fnt, W * max_w - 80 * u)
@@ -421,8 +454,19 @@ def panel_text(text, W, H, size=76, max_w=0.80, style="parchment"):
     ss = 2
     img = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((4 * ss, 4 * ss, w * ss - 4 * ss, h * ss - 4 * ss), int(26 * u * ss), fill=(244, 232, 204, 246), outline=INK + (255,), width=int(4 * u * ss))
-    d.rounded_rectangle((16 * u * ss, 16 * u * ss, w * ss - 16 * u * ss, h * ss - 16 * u * ss), int(18 * u * ss), outline=TERRACOTTA + (255,), width=int(2 * u * ss))
+    d.rounded_rectangle(
+        (4 * ss, 4 * ss, w * ss - 4 * ss, h * ss - 4 * ss),
+        int(26 * u * ss),
+        fill=(244, 232, 204, 246),
+        outline=INK + (255,),
+        width=int(4 * u * ss),
+    )
+    d.rounded_rectangle(
+        (16 * u * ss, 16 * u * ss, w * ss - 16 * u * ss, h * ss - 16 * u * ss),
+        int(18 * u * ss),
+        outline=TERRACOTTA + (255,),
+        width=int(2 * u * ss),
+    )
     img = img.reduce(ss)
     d = ImageDraw.Draw(img)
     for i, l in enumerate(lines):
@@ -452,7 +496,11 @@ def crossed_swords(size):
         base = (c - dx * S_ * 0.22, c - dy * S_ * 0.22)
         nx, ny = -dy, dx
         w = S_ * 0.035
-        d.polygon([(base[0] + nx * w, base[1] + ny * w), (tip[0], tip[1]), (base[0] - nx * w, base[1] - ny * w)], fill=(214, 216, 220, 255), outline=INK + (255,))
+        d.polygon(
+            [(base[0] + nx * w, base[1] + ny * w), (tip[0], tip[1]), (base[0] - nx * w, base[1] - ny * w)],
+            fill=(214, 216, 220, 255),
+            outline=INK + (255,),
+        )
         g0 = (base[0] + nx * S_ * 0.09, base[1] + ny * S_ * 0.09)
         g1 = (base[0] - nx * S_ * 0.09, base[1] - ny * S_ * 0.09)
         d.line([g0, g1], fill=INK + (255,), width=4 * ss)

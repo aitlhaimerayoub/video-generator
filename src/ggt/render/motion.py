@@ -14,6 +14,7 @@ Components:
     ArchivalPaper       mg_archive     photo printed on aged paper with tape, editorial caption
     ParticleBackground  mg_particles   drifting particles + light rays behind a keyword
 """
+
 import math
 from functools import lru_cache
 
@@ -71,7 +72,9 @@ def _font(size, arabic=False, weight="title"):
 def _text(d, xy, txt, size, color, anchor="mm", weight="title", stroke=0, stroke_fill=(0, 0, 0)):
     ar = S.has_arabic(txt)
     f = _font(size, ar, weight)
-    d.text(xy, txt, font=f, fill=color, anchor=anchor if not ar else anchor, stroke_width=stroke, stroke_fill=stroke_fill, **S.text_kwargs(txt))
+    d.text(
+        xy, txt, font=f, fill=color, anchor=anchor if not ar else anchor, stroke_width=stroke, stroke_fill=stroke_fill, **S.text_kwargs(txt)
+    )
     return f
 
 
@@ -101,64 +104,84 @@ def icon(name, size, color):
     c = color + (255,)
     w = max(3, s // 14)
     if name == "pin":
-        d.ellipse((s * .25, s * .08, s * .75, s * .58), outline=c, width=w)
-        d.polygon([(s * .3, s * .45), (s * .7, s * .45), (s * .5, s * .92)], fill=c)
-        d.ellipse((s * .4, s * .22, s * .6, s * .42), fill=c)
+        d.ellipse((s * 0.25, s * 0.08, s * 0.75, s * 0.58), outline=c, width=w)
+        d.polygon([(s * 0.3, s * 0.45), (s * 0.7, s * 0.45), (s * 0.5, s * 0.92)], fill=c)
+        d.ellipse((s * 0.4, s * 0.22, s * 0.6, s * 0.42), fill=c)
     elif name == "calendar":
-        d.rounded_rectangle((s * .12, s * .2, s * .88, s * .88), s // 10, outline=c, width=w)
-        d.rectangle((s * .12, s * .2, s * .88, s * .38), fill=c)
+        d.rounded_rectangle((s * 0.12, s * 0.2, s * 0.88, s * 0.88), s // 10, outline=c, width=w)
+        d.rectangle((s * 0.12, s * 0.2, s * 0.88, s * 0.38), fill=c)
         for i in range(3):
             for j in range(2):
-                d.rectangle((s * (.24 + i * .22), s * (.48 + j * .18), s * (.34 + i * .22), s * (.58 + j * .18)), fill=c)
+                d.rectangle((s * (0.24 + i * 0.22), s * (0.48 + j * 0.18), s * (0.34 + i * 0.22), s * (0.58 + j * 0.18)), fill=c)
     elif name == "people":
-        for k, x in enumerate((.32, .68)):
-            d.ellipse((s * (x - .12), s * .18, s * (x + .12), s * .42), fill=c)
-            d.pieslice((s * (x - .22), s * .46, s * (x + .22), s * 1.0), 180, 360, fill=c)
+        for k, x in enumerate((0.32, 0.68)):
+            d.ellipse((s * (x - 0.12), s * 0.18, s * (x + 0.12), s * 0.42), fill=c)
+            d.pieslice((s * (x - 0.22), s * 0.46, s * (x + 0.22), s * 1.0), 180, 360, fill=c)
     elif name == "ruler":
-        d.rounded_rectangle((s * .06, s * .36, s * .94, s * .64), s // 14, outline=c, width=w)
+        d.rounded_rectangle((s * 0.06, s * 0.36, s * 0.94, s * 0.64), s // 14, outline=c, width=w)
         for i in range(1, 8):
-            x = s * (.06 + i * .11)
-            d.line([(x, s * .36), (x, s * (.5 if i % 2 else .56))], fill=c, width=max(2, w // 2))
+            x = s * (0.06 + i * 0.11)
+            d.line([(x, s * 0.36), (x, s * (0.5 if i % 2 else 0.56))], fill=c, width=max(2, w // 2))
     elif name == "ship":
-        d.polygon([(s * .1, s * .58), (s * .9, s * .58), (s * .74, s * .8), (s * .26, s * .8)], fill=c)
-        d.line([(s * .5, s * .15), (s * .5, s * .58)], fill=c, width=w)
-        d.polygon([(s * .52, s * .18), (s * .78, s * .52), (s * .52, s * .52)], fill=c)
+        d.polygon([(s * 0.1, s * 0.58), (s * 0.9, s * 0.58), (s * 0.74, s * 0.8), (s * 0.26, s * 0.8)], fill=c)
+        d.line([(s * 0.5, s * 0.15), (s * 0.5, s * 0.58)], fill=c, width=w)
+        d.polygon([(s * 0.52, s * 0.18), (s * 0.78, s * 0.52), (s * 0.52, s * 0.52)], fill=c)
     elif name == "plane":
-        d.polygon([(s * .5, s * .06), (s * .58, s * .4), (s * .94, s * .58), (s * .58, s * .56), (s * .56, s * .82), (s * .68, s * .92),
-                   (s * .32, s * .92), (s * .44, s * .82), (s * .42, s * .56), (s * .06, s * .58), (s * .42, s * .4)], fill=c)
+        d.polygon(
+            [
+                (s * 0.5, s * 0.06),
+                (s * 0.58, s * 0.4),
+                (s * 0.94, s * 0.58),
+                (s * 0.58, s * 0.56),
+                (s * 0.56, s * 0.82),
+                (s * 0.68, s * 0.92),
+                (s * 0.32, s * 0.92),
+                (s * 0.44, s * 0.82),
+                (s * 0.42, s * 0.56),
+                (s * 0.06, s * 0.58),
+                (s * 0.42, s * 0.4),
+            ],
+            fill=c,
+        )
     elif name == "money":
-        d.ellipse((s * .12, s * .12, s * .88, s * .88), outline=c, width=w)
-        _text(d, (s / 2, s / 2), "$", int(s * .5), c)
+        d.ellipse((s * 0.12, s * 0.12, s * 0.88, s * 0.88), outline=c, width=w)
+        _text(d, (s / 2, s / 2), "$", int(s * 0.5), c)
     elif name == "atom":
         for ang in (0, 60, 120):
             el = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-            ImageDraw.Draw(el).ellipse((s * .08, s * .36, s * .92, s * .64), outline=c, width=max(2, w // 2))
+            ImageDraw.Draw(el).ellipse((s * 0.08, s * 0.36, s * 0.92, s * 0.64), outline=c, width=max(2, w // 2))
             img.alpha_composite(el.rotate(ang, Image.Resampling.BICUBIC))
-        d.ellipse((s * .42, s * .42, s * .58, s * .58), fill=c)
+        d.ellipse((s * 0.42, s * 0.42, s * 0.58, s * 0.58), fill=c)
     elif name == "mountain":
-        d.polygon([(s * .05, s * .85), (s * .38, s * .25), (s * .55, s * .55), (s * .68, s * .38), (s * .95, s * .85)], fill=c)
+        d.polygon([(s * 0.05, s * 0.85), (s * 0.38, s * 0.25), (s * 0.55, s * 0.55), (s * 0.68, s * 0.38), (s * 0.95, s * 0.85)], fill=c)
     elif name == "wave":
         for k in range(3):
-            pts = [(x, s * (.35 + k * .18) + math.sin(x / s * 6.28 * 1.5) * s * .06) for x in np.linspace(s * .05, s * .95, 30)]
+            pts = [(x, s * (0.35 + k * 0.18) + math.sin(x / s * 6.28 * 1.5) * s * 0.06) for x in np.linspace(s * 0.05, s * 0.95, 30)]
             d.line(pts, fill=c, width=w)
     else:  # "spark" default
         for k in range(8):
             a = k * math.pi / 4
-            r0, r1 = s * .12, s * (.46 if k % 2 == 0 else .3)
-            d.line([(s / 2 + math.cos(a) * r0, s / 2 + math.sin(a) * r0), (s / 2 + math.cos(a) * r1, s / 2 + math.sin(a) * r1)], fill=c, width=w)
+            r0, r1 = s * 0.12, s * (0.46 if k % 2 == 0 else 0.3)
+            d.line(
+                [(s / 2 + math.cos(a) * r0, s / 2 + math.sin(a) * r0), (s / 2 + math.cos(a) * r1, s / 2 + math.sin(a) * r1)],
+                fill=c,
+                width=w,
+            )
     return img
 
 
-ICON_WORDS = {"pin": "city ville مدينة place lieu located situé border frontière حدود region région",
-              "calendar": "year years ans année century siècle عام سنة قرن",
-              "people": "people population inhabitants habitants personnes peuple سكان شخص الناس",
-              "ruler": "km kilometres kilometers miles metres meters mètres long longue length طول كيلومتر متر",
-              "ship": "ship ships navire bateau sea mer ocean océan سفينة سفن بحر محيط",
-              "plane": "plane planes aircraft avion avions flight vol طائرة طائرات رحلة",
-              "money": "dollar dollars euro euros $ € million billion milliard دولار مليار",
-              "atom": "atom science energy énergie physique particle طاقة ذرة",
-              "mountain": "mountain montagne peak sommet altitude جبل قمة",
-              "wave": "river fleuve rivière water eau flood crue نهر ماء فيضان"}
+ICON_WORDS = {
+    "pin": "city ville مدينة place lieu located situé border frontière حدود region région",
+    "calendar": "year years ans année century siècle عام سنة قرن",
+    "people": "people population inhabitants habitants personnes peuple سكان شخص الناس",
+    "ruler": "km kilometres kilometers miles metres meters mètres long longue length طول كيلومتر متر",
+    "ship": "ship ships navire bateau sea mer ocean océan سفينة سفن بحر محيط",
+    "plane": "plane planes aircraft avion avions flight vol طائرة طائرات رحلة",
+    "money": "dollar dollars euro euros $ € million billion milliard دولار مليار",
+    "atom": "atom science energy énergie physique particle طاقة ذرة",
+    "mountain": "mountain montagne peak sommet altitude جبل قمة",
+    "wave": "river fleuve rivière water eau flood crue نهر ماء فيضان",
+}
 
 
 def pick_icon(text):
@@ -183,7 +206,7 @@ def kinetic(P, W, H, t):
     size = int(W * (0.11 if H > W else 0.07))
     while True:
         lines, cur = [], []
-        for w in words:                           # greedy wrap at the title size
+        for w in words:  # greedy wrap at the title size
             test = " ".join(cur + [w])
             if cur and _font(size, ar).getlength(test, **S.text_kwargs(test)) > maxw:
                 lines.append(cur)
@@ -202,7 +225,7 @@ def kinetic(P, W, H, t):
         line_txt = " ".join(ln)
         fnt = _font(size, ar)
         total = fnt.getlength(line_txt, **S.text_kwargs(line_txt))
-        if ar:                                     # RTL: animate whole line (word geometry is reversed)
+        if ar:  # RTL: animate whole line (word geometry is reversed)
             k = _ease_back((t - 0.1 - li * 0.18) / 0.45)
             if k > 0:
                 lay = Image.new("RGBA", (W, int(lh * 1.4)), (0, 0, 0, 0))
@@ -317,7 +340,7 @@ def chart(P, W, H, t):
     f = _bg(W, H, th).copy()
     acc, acc2 = theme(th)[2], theme(th)[3]
     d = ImageDraw.Draw(f)
-    vals = P["values"]                     # [(label, value)]
+    vals = P["values"]  # [(label, value)]
     vmax = max(v for _, v in vals) or 1
     n = len(vals)
     vertical = H > W
@@ -347,6 +370,7 @@ def _photo(path, w, h):
 
 def callout(P, W, H, t, dur):
     from .noir import photo_graded
+
     can, _ = photo_graded(P["image"], W, H, P.get("grade", "neutral"), 1.0)
     k = min(1.0, t / max(0.1, dur))
     z = 1.04 + 0.12 * k
@@ -369,8 +393,14 @@ def callout(P, W, H, t, dur):
         d.line([(sx, sy), (ex, ey)], fill=acc + (255,), width=int(W * 0.008))
         ang = math.atan2(ey - sy, ex - sx)
         L = W * 0.035
-        d.polygon([(ex, ey), (ex - L * math.cos(ang - 0.4), ey - L * math.sin(ang - 0.4)),
-                   (ex - L * math.cos(ang + 0.4), ey - L * math.sin(ang + 0.4))], fill=acc + (255,))
+        d.polygon(
+            [
+                (ex, ey),
+                (ex - L * math.cos(ang - 0.4), ey - L * math.sin(ang - 0.4)),
+                (ex - L * math.cos(ang + 0.4), ey - L * math.sin(ang + 0.4)),
+            ],
+            fill=acc + (255,),
+        )
         lab = P.get("label", "")
         if lab:
             ls = _fit_size(lab, W * 0.6, int(W * 0.05), "head")
@@ -386,6 +416,7 @@ def callout(P, W, H, t, dur):
 def parallax(P, W, H, t, dur):
     """Fake depth: background = blurred, slower; midground = sharp centre crop with soft edge, faster."""
     from .noir import photo_graded
+
     can, _ = photo_graded(P["image"], W, H, P.get("grade", "neutral"), 1.0)
     k = min(1.0, t / max(0.1, dur))
     d = P.get("dir", 1)
@@ -410,6 +441,7 @@ def parallax(P, W, H, t, dur):
 @lru_cache(maxsize=8)
 def _par_bg(path, W, H, grade):
     from .noir import photo_graded
+
     can, _ = photo_graded(path, W, H, grade, 1.0)
     return ImageEnhance.Brightness(can.filter(ImageFilter.GaussianBlur(22))).enhance(0.45)
 
@@ -472,7 +504,7 @@ def _paper(W, H):
     img = Image.fromarray(arr, "RGB").resize((W, H), Image.Resampling.BICUBIC).convert("RGBA")
     y, x = np.mgrid[0:H, 0:W]
     v = (np.sqrt(((x - W / 2) / W) ** 2 + ((y - H / 2) / H) ** 2) * 1.6).clip(0, 1)
-    burn = Image.fromarray((v ** 2.2 * 170).astype(np.uint8), "L")
+    burn = Image.fromarray((v**2.2 * 170).astype(np.uint8), "L")
     img.alpha_composite(Image.merge("RGBA", (Image.new("L", (W, H), 90), Image.new("L", (W, H), 60), Image.new("L", (W, H), 30), burn)))
     return img
 
@@ -535,8 +567,14 @@ def particles(P, W, H, t):
     for k in range(5):
         a = t * 0.15 + k * 1.25
         cx, cy = W / 2, H * 0.4
-        rd.polygon([(cx, cy), (cx + math.cos(a) * W * 1.4, cy + math.sin(a) * W * 1.4),
-                    (cx + math.cos(a + 0.12) * W * 1.4, cy + math.sin(a + 0.12) * W * 1.4)], fill=acc + (18,))
+        rd.polygon(
+            [
+                (cx, cy),
+                (cx + math.cos(a) * W * 1.4, cy + math.sin(a) * W * 1.4),
+                (cx + math.cos(a + 0.12) * W * 1.4, cy + math.sin(a + 0.12) * W * 1.4),
+            ],
+            fill=acc + (18,),
+        )
     f.alpha_composite(rays.filter(ImageFilter.GaussianBlur(30)))
     if P.get("text"):
         k = _ease_back((t - 0.2) / 0.5)

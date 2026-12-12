@@ -1,4 +1,5 @@
 """YouTube thumbnail (1280x720): dramatic highlighted map + bold headline."""
+
 import re
 
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
@@ -8,7 +9,33 @@ from .render.basemap import render_base, render_highlight
 from .render.scenes import Camera
 from .planner import view_for
 
-STOP = {"the", "a", "an", "of", "and", "to", "in", "on", "is", "are", "why", "how", "what", "its", "it", "has", "have", "for", "with", "so", "this", "that", "from", "by", "really"}
+STOP = {
+    "the",
+    "a",
+    "an",
+    "of",
+    "and",
+    "to",
+    "in",
+    "on",
+    "is",
+    "are",
+    "why",
+    "how",
+    "what",
+    "its",
+    "it",
+    "has",
+    "have",
+    "for",
+    "with",
+    "so",
+    "this",
+    "that",
+    "from",
+    "by",
+    "really",
+}
 
 
 def headline(topic, main_name):
@@ -42,7 +69,7 @@ def make_thumbnail(world, proj, script, topic, out_path):
     c = world.by_a3[main]
     v = view_for(world, [main], W / H, pad=0.18)
     cx, cy, w = v
-    cam = Camera(cx + w * 0.16, cy, w, W, H)   # country sits right of centre, text left
+    cam = Camera(cx + w * 0.16, cy, w, W, H)  # country sits right of centre, text left
     r = cam.world_rect()
     pad = (r[2] - r[0]) * 0.02
     region = (r[0] - pad, r[1] - pad, r[2] + pad, r[3] + pad)
@@ -89,7 +116,8 @@ def _wrap(text, fnt, max_w):
         if fnt.getlength(t) <= max_w or not cur:
             cur = t
         else:
-            lines.append(cur); cur = w
+            lines.append(cur)
+            cur = w
     if cur:
         lines.append(cur)
     return lines

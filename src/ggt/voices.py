@@ -2,6 +2,7 @@
 
 Rule: a voice is only ever used for its own language - never an English voice for French or Arabic.
 """
+
 import json
 import sys
 
@@ -16,12 +17,26 @@ CATALOG = {
     "en_US-john-medium": {"lang": "en", "gender": "male", "license": "Public domain", "credit": None},
     "en_GB-cori-high": {"lang": "en", "gender": "female", "license": "Public domain", "credit": None},
     "fr_FR-gilles-low": {"lang": "fr", "gender": "male", "license": "CC0 (dataset)", "credit": None},
-    "fr_FR-siwis-medium": {"lang": "fr", "gender": "female", "license": "CC BY 4.0 (dataset)",
-                           "credit": "Voix : Piper fr_FR-siwis (jeu de données SIWIS, CC BY 4.0)"},
-    "ar_JO-kareem-medium": {"lang": "ar", "gender": "male", "license": "unclear (model card gives no licence)",
-                            "credit": "الصوت: Piper ar_JO-kareem", "warning": True},
-    "ar_JO-kareem-low": {"lang": "ar", "gender": "male", "license": "unclear (model card gives no licence)",
-                         "credit": "الصوت: Piper ar_JO-kareem", "warning": True},
+    "fr_FR-siwis-medium": {
+        "lang": "fr",
+        "gender": "female",
+        "license": "CC BY 4.0 (dataset)",
+        "credit": "Voix : Piper fr_FR-siwis (jeu de données SIWIS, CC BY 4.0)",
+    },
+    "ar_JO-kareem-medium": {
+        "lang": "ar",
+        "gender": "male",
+        "license": "unclear (model card gives no licence)",
+        "credit": "الصوت: Piper ar_JO-kareem",
+        "warning": True,
+    },
+    "ar_JO-kareem-low": {
+        "lang": "ar",
+        "gender": "male",
+        "license": "unclear (model card gives no licence)",
+        "credit": "الصوت: Piper ar_JO-kareem",
+        "warning": True,
+    },
 }
 LANG_NAMES = {"en": "English", "fr": "French", "ar": "Arabic"}
 
@@ -77,12 +92,16 @@ def suggestions(lang):
 def missing_voice_message(lang):
     names = ", ".join(suggestions(lang))
     if lang == "ar":
-        return ("No Arabic narrator voice is installed. The only free Arabic Piper voice (ar_JO-kareem) has no clear licence, "
-                "so it is not downloaded automatically. To use it anyway: Install voice... > ar_JO-kareem-medium (you will be "
-                "asked to confirm). Or choose 'No narration' and record your own voice.")
-    return (f"No {LANG_NAMES.get(lang, lang)} narrator voice is installed. Install one from the app (Narration > Install voice) or run:\n"
-            f"  .venv\\Scripts\\python.exe -m ggt.voices install {suggestions(lang)[0] if suggestions(lang) else '<voice>'}\n"
-            f"Available free voices for this language: {names}. You can also choose 'No narration' and record your own voice.")
+        return (
+            "No Arabic narrator voice is installed. The only free Arabic Piper voice (ar_JO-kareem) has no clear licence, "
+            "so it is not downloaded automatically. To use it anyway: Install voice... > ar_JO-kareem-medium (you will be "
+            "asked to confirm). Or choose 'No narration' and record your own voice."
+        )
+    return (
+        f"No {LANG_NAMES.get(lang, lang)} narrator voice is installed. Install one from the app (Narration > Install voice) or run:\n"
+        f"  .venv\\Scripts\\python.exe -m ggt.voices install {suggestions(lang)[0] if suggestions(lang) else '<voice>'}\n"
+        f"Available free voices for this language: {names}. You can also choose 'No narration' and record your own voice."
+    )
 
 
 def install(name, progress=None):

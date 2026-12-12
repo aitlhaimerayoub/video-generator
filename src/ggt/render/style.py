@@ -1,4 +1,5 @@
 """Visual identity: dark cinematic palette and typography (original, not copied from any channel)."""
+
 from functools import lru_cache
 
 from PIL import ImageFont
@@ -17,9 +18,9 @@ RIVER = (64, 140, 200)
 LAKE = (12, 28, 50)
 TEXT = (238, 241, 245)
 TEXT_DIM = (160, 172, 188)
-ACCENT = (246, 186, 72)        # warm gold - main highlight
-ACCENT2 = (72, 196, 214)       # teal - secondary
-ACCENT3 = (232, 96, 86)        # coral - tertiary / warnings
+ACCENT = (246, 186, 72)  # warm gold - main highlight
+ACCENT2 = (72, 196, 214)  # teal - secondary
+ACCENT3 = (232, 96, 86)  # coral - tertiary / warnings
 SEQ = [(72, 196, 214), (150, 126, 232), (232, 96, 86), (120, 200, 120), (236, 140, 200), (240, 150, 80), (130, 170, 250)]
 CARD_BG = (10, 18, 32, 215)
 SUB_BG = (0, 0, 0, 150)
@@ -42,6 +43,7 @@ ARABIC_FONT_DIRS = [r"C:\Windows\Fonts", str(config.FONTS), "/home/claude/winfon
 
 def _resolve_font(name):
     import os
+
     for d in [str(config.FONTS)] + ARABIC_FONT_DIRS:
         for cand in (name, name.lower(), name.upper()):
             p = os.path.join(d, cand)
@@ -56,10 +58,12 @@ def has_arabic(txt):
 
 def _raqm_available():
     import os
-    if os.environ.get("GGT_FORCE_BASIC_TEXT"):          # used by the tests to simulate a PC without libraqm
+
+    if os.environ.get("GGT_FORCE_BASIC_TEXT"):  # used by the tests to simulate a PC without libraqm
         return False
     try:
         from PIL import features
+
         return bool(features.check("raqm"))
     except Exception:  # noqa: BLE001
         return False
@@ -80,6 +84,7 @@ def _install_basic_arabic():
     """Pillow without libraqm: shape Arabic in Python for every FreeType font call (draw.text, textlength,
     textbbox, wrapping...). Direction/language/features arguments are dropped instead of raising."""
     from .arabic_shaper import visual
+
     FT = ImageFont.FreeTypeFont
     if getattr(FT, "_ggt_basic_arabic", False):
         return
@@ -93,8 +98,10 @@ def _install_basic_arabic():
             if isinstance(text, str) and has_arabic(text):
                 text = visual(text, getattr(self, "path", None) if isinstance(getattr(self, "path", None), str) else None)
             return orig(self, text, *a, **k)
+
         f.__name__ = name
         setattr(FT, name, f)
+
     for name in ("getmask2", "getmask", "getlength", "getbbox"):
         if hasattr(FT, name):
             wrap(name)

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video-generator"
+version = "1.0.0"
+description = "Local, free desktop studio that researches, scripts, narrates and renders documentary and story videos (GeoGlobeTales Video Factory)."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Ayoub lhaimer" }]
+keywords = ["video", "documentary", "ffmpeg", "text-to-speech", "motion-graphics", "youtube-shorts"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Multimedia :: Video",
+]
+# Keep in sync with requirements.txt (used by scripts/windows/setup.ps1).
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.3",
+    "matplotlib>=3.8",
+    "scipy>=1.11",
+    "fonttools>=4.40",
+]
+
+[project.optional-dependencies]
+# Piper neural TTS. setup.ps1 installs it (or falls back to the standalone piper.exe).
+tts = ["piper-tts"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Repository = "https://github.com/ayoubtimer/video-generator"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = ["output", "data", "logs", "tools", ".venv"]
+
+[tool.ruff.lint]
+# Real-bug rules only: syntax errors, pyflakes (undefined names, unused imports/variables)
+# and flake8-bugbear. Purely stylistic bugbear rules are ignored.
+select = ["E9", "F", "B"]
+ignore = [
+    "B007",  # unused loop variable (common in render loops: `for i, t in ...`)
+    "B905",  # zip() without strict= (Python 3.10+ only; not a bug here)
+    "B008",  # function calls in argument defaults
+]
+
+[tool.ruff.format]
+quote-style = "double"

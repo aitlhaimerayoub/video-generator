@@ -1,4 +1,5 @@
 """Paths and default settings for GeoGlobeTales Video Factory."""
+
 import os
 import shutil
 import sys
@@ -84,10 +85,13 @@ def ffprobe():
 
 
 def blender():
-    return find_exe("blender", extra_globs=(
-        r"C:\Program Files\Blender Foundation\Blender*\blender.exe",
-        "/usr/bin/blender",
-    ))
+    return find_exe(
+        "blender",
+        extra_globs=(
+            r"C:\Program Files\Blender Foundation\Blender*\blender.exe",
+            "/usr/bin/blender",
+        ),
+    )
 
 
 def piper_exe():

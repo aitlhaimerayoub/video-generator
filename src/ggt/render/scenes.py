@@ -1,4 +1,5 @@
 """Frame-by-frame scene renderer. Each scene is encoded to its own MP4 segment (low memory)."""
+
 import math
 import subprocess
 
@@ -36,7 +37,7 @@ class Camera:
 
 
 def _catmull(p0, p1, p2, p3, u):
-    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u**3)
 
 
 def cam_path(spec, t):
@@ -77,11 +78,40 @@ class Encoder:
         ff = config.ffmpeg()
         if not ff:
             raise RuntimeError("FFmpeg not found. Run setup.bat.")
-        self.p = subprocess.Popen([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}",
-                                   "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
-                                   "-pix_fmt", "yuv420p", "-g", str(fps * 2), "-movflags", "+faststart", str(path)],
-                                  stdin=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.p = subprocess.Popen(
+            [
+                ff,
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgba",
+                "-s",
+                f"{W}x{H}",
+                "-r",
+                str(fps),
+                "-i",
+                "-",
+                "-c:v",
+                "libx264",
+                "-preset",
+                preset,
+                "-crf",
+                str(crf),
+                "-pix_fmt",
+                "yuv420p",
+                "-g",
+                str(fps * 2),
+                "-movflags",
+                "+faststart",
+                str(path),
+            ],
+            stdin=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
 
     def write(self, img):
         self.p.stdin.write(img.tobytes())
@@ -125,7 +155,7 @@ class SceneRenderer:
             x1, y1 = rects[:, 2].max(), rects[:, 3].max()
             px, py = (x1 - x0) * 0.03, (y1 - y0) * 0.03
             region = (x0 - px, y0 - py, x1 + px, y1 + py)
-            scale = smin * step ** k
+            scale = smin * step**k
             levels[k] = (region, scale)
         return lv, levels
 
@@ -133,6 +163,7 @@ class SceneRenderer:
         key = (tuple(round(v, 5) for v in region), int(scale), theme)
         if theme == "illustrated":
             from .illustrated import render_illustrated_base
+
             return self.base_cache.get(key, lambda: render_illustrated_base(self.proj, region, scale, out_h=min(self.W, self.H)))
         return self.base_cache.get(key, lambda: render_base(self.proj, region, scale, out_h=min(self.W, self.H), theme=theme))
 
@@ -142,7 +173,10 @@ class SceneRenderer:
             d = self.proj.country.get(a)
             if d:
                 b = d["bbox"]
-                xs0.append(b[0]); ys0.append(b[1]); xs1.append(b[2]); ys1.append(b[3])
+                xs0.append(b[0])
+                ys0.append(b[1])
+                xs1.append(b[2])
+                ys1.append(b[3])
         if not xs0:
             return None
         return min(xs0), min(ys0), max(xs1), max(ys1)
@@ -152,12 +186,19 @@ class SceneRenderer:
         if r is None:
             return None
         pad = max(r[2] - r[0], r[3] - r[1]) * 0.08 + 0.002
-        region = (max(r[0] - pad, view_union[0]), max(r[1] - pad, view_union[1]), min(r[2] + pad, view_union[2]), min(r[3] + pad, view_union[3]))
+        region = (
+            max(r[0] - pad, view_union[0]),
+            max(r[1] - pad, view_union[1]),
+            min(r[2] + pad, view_union[2]),
+            min(r[3] + pad, view_union[3]),
+        )
         if region[0] >= region[2] or region[1] >= region[3]:
             return None
         key = (tuple(a3s), color, tuple(round(v, 4) for v in region), int(smax), fill)
-        return self.hl_cache.get(key, lambda: render_highlight(self.proj, a3s, region, clamp_scale(region, smax), color,
-                                                               out_h=min(self.W, self.H), fill_alpha=fill))
+        return self.hl_cache.get(
+            key,
+            lambda: render_highlight(self.proj, a3s, region, clamp_scale(region, smax), color, out_h=min(self.W, self.H), fill_alpha=fill),
+        )
 
     # ---------------------------------------------------------------- render a scene
     def render(self, spec, out_path, prev_last=None, progress=None, clean_path=None):
@@ -176,9 +217,11 @@ class SceneRenderer:
                 gen = self._landscape_frames(spec)
             elif typ == "noir":
                 from .noir import noir_frames
+
                 gen = noir_frames(spec, self.W, self.H, self.fps)
             elif typ == "stage":
                 from .stage import stage_frames
+
                 gen = stage_frames(spec, self.W, self.H, self.fps)
             else:
                 gen = self._map_frames(spec)
@@ -215,6 +258,7 @@ class SceneRenderer:
                         pass
                 if pth:
                     from pathlib import Path as _P
+
                     _P(pth).unlink(missing_ok=True)
             raise
         finally:
@@ -247,11 +291,14 @@ class SceneRenderer:
             pad = max(r[2] - r[0], r[3] - r[1]) * 0.05 + 0.001
             region = (max(r[0] - pad, union[0]), max(r[1] - pad, union[1]), min(r[2] + pad, union[2]), min(r[3] + pad, union[3]))
             if region[0] < region[2] and region[1] < region[3]:
-                spr = render_lines(wl, region, clamp_scale(region, smax), tuple(ln.get("color", S.RIVER)), ln.get("width", 3.0), out_h=min(W, H))
+                spr = render_lines(
+                    wl, region, clamp_scale(region, smax), tuple(ln.get("color", S.RIVER)), ln.get("width", 3.0), out_h=min(W, H)
+                )
                 lines.append((ln, spr, wl))
         ts = spec.get("true_size")
         ts_data = self._prep_true_size(ts) if ts else None
         from .basemap import render_polys
+
         theme = spec.get("theme")
         regions = []
         for rg in spec.get("regions", []):
@@ -259,11 +306,25 @@ class SceneRenderer:
             x0, y1 = merc(allp[:, 0].min(), allp[:, 1].min())
             x1, y0 = merc(allp[:, 0].max(), allp[:, 1].max())
             pad = max(float(x1 - x0), float(y1 - y0)) * 0.05
-            region = (max(float(x0) - pad, union[0]), max(float(y0) - pad, union[1]), min(float(x1) + pad, union[2]), min(float(y1) + pad, union[3]))
+            region = (
+                max(float(x0) - pad, union[0]),
+                max(float(y0) - pad, union[1]),
+                min(float(x1) + pad, union[2]),
+                min(float(y1) + pad, union[3]),
+            )
             if region[0] < region[2] and region[1] < region[3]:
-                spr = render_polys(rg["polys"], region, clamp_scale(region, smax), tuple(rg.get("color", S.ACCENT)), out_h=min(W, H),
-                                   fill_alpha=rg.get("fill", 0.35), dashed=rg.get("dashed", False), land_proj=self.proj if rg.get("clip_land", True) else None,
-                                   handdrawn=rg.get("handdrawn", theme == "illustrated"), edge_color=tuple(rg["edge"]) if rg.get("edge") else None)
+                spr = render_polys(
+                    rg["polys"],
+                    region,
+                    clamp_scale(region, smax),
+                    tuple(rg.get("color", S.ACCENT)),
+                    out_h=min(W, H),
+                    fill_alpha=rg.get("fill", 0.35),
+                    dashed=rg.get("dashed", False),
+                    land_proj=self.proj if rg.get("clip_land", True) else None,
+                    handdrawn=rg.get("handdrawn", theme == "illustrated"),
+                    edge_color=tuple(rg["edge"]) if rg.get("edge") else None,
+                )
                 regions.append((rg, spr))
         theme = spec.get("theme")
         vig = O.vignette(W, H)
@@ -296,7 +357,8 @@ class SceneRenderer:
                 frame.alpha_composite(Image.new("RGBA", (W, H), (2, 6, 14, int(255 * a))))
             if theme == "illustrated":
                 from . import illustrated as IL
-                frame = IL.apply_paper(frame)          # printed-on-parchment look under labels & characters
+
+                frame = IL.apply_paper(frame)  # printed-on-parchment look under labels & characters
                 self._routes(frame, cam, spec, t)
             else:
                 frame.alpha_composite(vig)
@@ -342,6 +404,7 @@ class SceneRenderer:
 
         def vec(lon, lat):
             return np.array([math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat)])
+
         a, b = vec(*src), vec(*dst)
         axis = np.cross(a, b)
         n = np.linalg.norm(axis)
@@ -367,7 +430,9 @@ class SceneRenderer:
             lon = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
             lat = np.degrees(np.arcsin(np.clip(q[:, 2], -1, 1)))
             x, y = merc(lon, lat)
-            pts = [((xx - cam.cx) * cam.scale * ss + self.W * ss / 2, (yy - cam.cy) * cam.scale * ss + self.H * ss / 2) for xx, yy in zip(x, y)]
+            pts = [
+                ((xx - cam.cx) * cam.scale * ss + self.W * ss / 2, (yy - cam.cy) * cam.scale * ss + self.H * ss / 2) for xx, yy in zip(x, y)
+            ]
             dr.polygon(pts, fill=S.rgba(S.ACCENT, 120), outline=S.rgba((255, 222, 150), 255), width=int(3 * self.u * ss))
         frame.alpha_composite(layer.reduce(ss))
 
@@ -381,9 +446,15 @@ class SceneRenderer:
                 continue
             size = {"big": 54, "med": 38, "small": 28}.get(lb.get("size", "med"), 38) * u
             ar = S.has_arabic(lb["text"])
-            fname = (S.FONT_AR_TITLE if lb.get("size") == "big" else S.FONT_AR_BODY) if ar else (S.FONT_HEAD if lb.get("size") == "big" else S.FONT_SEMI)
+            fname = (
+                (S.FONT_AR_TITLE if lb.get("size") == "big" else S.FONT_AR_BODY)
+                if ar
+                else (S.FONT_HEAD if lb.get("size") == "big" else S.FONT_SEMI)
+            )
             txt = lb["text"] if ar or not lb.get("upper", True) else lb["text"].upper()
-            spr = O.text_sprite(txt, fname, int(size * (1.12 if ar else 1.0)), tuple(lb.get("color", S.TEXT)), tracking=0 if ar else int(size * 0.06))
+            spr = O.text_sprite(
+                txt, fname, int(size * (1.12 if ar else 1.0)), tuple(lb.get("color", S.TEXT)), tracking=0 if ar else int(size * 0.06)
+            )
             x, y = cam.lonlat(*lb["lonlat"])
             rise = (1 - ease_out_cubic(min(1, (t - lb.get("t_in", 0.3)) / 0.5))) * 14 * u
             O.paste(frame, spr, x, y + rise, a)
@@ -404,7 +475,12 @@ class SceneRenderer:
             dot = O.star_sprite(int(9 * u), S.ACCENT) if cy.get("capital") else O.dot_sprite(int(6 * u), tuple(cy.get("dot", S.ACCENT2)))
             O.paste(frame, dot, x, y, a, scale=0.4 + 0.6 * pop)
             ar = S.has_arabic(cy["name"])
-            name = O.text_sprite(cy["name"], S.FONT_AR_BODY if ar else S.FONT_LABEL, int((32 if cy.get("capital") else 27) * u * (1.15 if ar else 1)), tuple(cy.get("color", S.TEXT)))
+            name = O.text_sprite(
+                cy["name"],
+                S.FONT_AR_BODY if ar else S.FONT_LABEL,
+                int((32 if cy.get("capital") else 27) * u * (1.15 if ar else 1)),
+                tuple(cy.get("color", S.TEXT)),
+            )
             side = cy.get("side", 1)
             placed_rects = getattr(self, "_placed", [])
             own = (x - 9 * u, y - 9 * u, x + 9 * u, y + 9 * u)
@@ -435,7 +511,7 @@ class SceneRenderer:
                         if acc > pos:
                             break
                 spr = O.subtitle_sprite(txt, W, H, style, hi)
-                if style == "cinema" and t - s0 < 0.14:       # quick pop-in of each new caption
+                if style == "cinema" and t - s0 < 0.14:  # quick pop-in of each new caption
                     k = 0.9 + 0.1 * ((t - s0) / 0.14)
                     spr = spr.resize((max(1, int(spr.width * k)), max(1, int(spr.height * k))), Image.Resampling.BILINEAR)
                 # Shorts: keep subtitles above the bottom UI (title/channel bar) -> bottom edge at 74% height
@@ -452,7 +528,9 @@ class SceneRenderer:
             k = ease_out_cubic(min(1, (t - c.get("t_in", 0.4)) / 0.5))
             kind = c["kind"]
             if kind == "stat":
-                img = O.stat_card(W, H, c["label"], c["value"], (t - c.get("t_in", 0.4)) / 1.6, c.get("decimals", 0), tuple(c.get("color", S.ACCENT)))
+                img = O.stat_card(
+                    W, H, c["label"], c["value"], (t - c.get("t_in", 0.4)) / 1.6, c.get("decimals", 0), tuple(c.get("color", S.ACCENT))
+                )
                 x = W - img.width - 70 * u if not portrait else (W - img.width) / 2
                 y = (H * 0.18 if not portrait else H * 0.16) + c.get("slot", 0) * (img.height + 22 * u)
                 O.paste(frame, img, x + (1 - k) * 40 * u, y, a, anchor="lt")
@@ -482,24 +560,30 @@ class SceneRenderer:
                 img = O.ar_chapter(W, H, c["text"], c.get("number"))
                 O.paste(frame, img, W - 90 * u, H * 0.10 + (1 - k) * 18 * u, a, anchor="rt")
             elif kind == "note":
-                spr = O.text_sprite(c["text"], S.FONT_AR_LIGHT if S.has_arabic(c["text"]) else S.FONT_BODY, int(26 * u), (210, 200, 180), shadow=True)
+                spr = O.text_sprite(
+                    c["text"], S.FONT_AR_LIGHT if S.has_arabic(c["text"]) else S.FONT_BODY, int(26 * u), (210, 200, 180), shadow=True
+                )
                 O.paste(frame, spr, 60 * u, H * 0.80, a * 0.85, anchor="lm")
             elif kind == "date_card":
                 img = O.date_card(W, H, c["text"], c.get("sub"))
                 O.paste(frame, img, 80 * u, H * 0.14 + (1 - k) * 20 * u, a, anchor="lt")
             elif kind == "cartouche":
                 from . import illustrated as IL
+
                 img = IL.cartouche(c["text"], c.get("sub"), W, H)
                 O.paste(frame, img, W / 2, H * c.get("y", 0.06) + (1 - k) * -20 * u, a, anchor="mt")
             elif kind == "map_frame":
                 from . import illustrated as IL
+
                 frame.alpha_composite(IL.map_frame(W, H))
             elif kind == "compass":
                 from . import illustrated as IL
+
                 cx_, cy_ = c.get("xy", (0.92, 0.80) if not portrait else (0.13, 0.10))
                 O.paste(frame, IL.compass_rose(int(c.get("size", 170) * u)), W * cx_, H * cy_, a)
             elif kind == "panel_text":
                 from . import illustrated as IL
+
                 img = IL.panel_text(c["text"], W, H, c.get("size", 76), c.get("max_w", 0.80), c.get("style", "parchment"))
                 pop = 0.7 + 0.3 * ease_out_back(min(1, (t - c.get("t_in", 0)) / 0.45))
                 O.paste(frame, img, W * c.get("x", 0.5), H * c.get("y", 0.3), a, scale=pop)
@@ -547,15 +631,17 @@ class SceneRenderer:
             d.line(sp, fill=col + (int(60 * fade),), width=int(wdt * 2.6), joint="curve")
             if ar.get("dashed"):
                 for i in range(0, len(sp) - 1, 2):
-                    d.line(sp[i:i + 2], fill=col + (int(255 * fade),), width=int(wdt))
+                    d.line(sp[i : i + 2], fill=col + (int(255 * fade),), width=int(wdt))
             else:
                 d.line(sp, fill=col + (int(255 * fade),), width=int(wdt), joint="curve")
             (x1, y1), (x0, y0) = vis[-1], vis[-2] if len(vis) > 1 else (vis[-1][0] - 1, vis[-1][1])
             ang = math.atan2(y1 - y0, x1 - x0)
             L = wdt * 3.2 / ss
-            head = [(x1 + math.cos(ang) * L * 0.6, y1 + math.sin(ang) * L * 0.6),
-                    (x1 + math.cos(ang + 2.5) * L, y1 + math.sin(ang + 2.5) * L),
-                    (x1 + math.cos(ang - 2.5) * L, y1 + math.sin(ang - 2.5) * L)]
+            head = [
+                (x1 + math.cos(ang) * L * 0.6, y1 + math.sin(ang) * L * 0.6),
+                (x1 + math.cos(ang + 2.5) * L, y1 + math.sin(ang + 2.5) * L),
+                (x1 + math.cos(ang - 2.5) * L, y1 + math.sin(ang - 2.5) * L),
+            ]
             d.polygon([(x * ss, y * ss) for x, y in head], fill=col + (int(255 * fade),))
         if layer is not None:
             frame.alpha_composite(layer.reduce(ss))
@@ -563,29 +649,46 @@ class SceneRenderer:
     # ---------------------------------------------------------------- illustrated-theme elements
     def _routes(self, frame, cam, spec, t):
         from . import illustrated as IL
+
         self._route_tips = {}
         for i, rt in enumerate(spec.get("routes", [])):
             k = _clip01((t - rt.get("t0", 0)) / max(0.01, rt.get("t1", 3) - rt.get("t0", 0)))
             pts = [cam.lonlat(*p) for p in rt["points"]]
             path = _smooth_path(pts, rt.get("curve", 0.06), n=40)
-            tip = IL.draw_dashed_route(frame, path, ease_in_out_cubic(k) if rt.get("ease", True) else k, t, self.u,
-                                       color=tuple(rt.get("color", IL.ROUTE)), width=rt.get("width", 6))
+            tip = IL.draw_dashed_route(
+                frame,
+                path,
+                ease_in_out_cubic(k) if rt.get("ease", True) else k,
+                t,
+                self.u,
+                color=tuple(rt.get("color", IL.ROUTE)),
+                width=rt.get("width", 6),
+            )
             if tip is not None:
                 self._route_tips[i] = (tuple(tip), path)
 
     def _ink_labels(self, frame, cam, spec, t):
         from . import illustrated as IL
+
         for lb in spec.get("ink_labels", []):
             a = _ramp(t, lb.get("t_in", 0.3), lb.get("t_out"), 0.5)
             if a <= 0:
                 continue
             k = ease_out_cubic(min(1, (t - lb.get("t_in", 0.3)) / 0.45))
-            spr = IL.ink_label_sprite(lb["text"], int(lb.get("size", 40) * self.u), tuple(lb.get("color", IL.INK)),
-                                      tuple(lb.get("halo", (244, 232, 206))))
+            spr = IL.ink_label_sprite(
+                lb["text"], int(lb.get("size", 40) * self.u), tuple(lb.get("color", IL.INK)), tuple(lb.get("halo", (244, 232, 206)))
+            )
             x, y = cam.lonlat(*lb["lonlat"]) if "lonlat" in lb else (lb["xy"][0] * self.W, lb["xy"][1] * self.H)
             if lb.get("icon") == "swords":
                 ic = IL.crossed_swords(int(lb.get("icon_size", 120) * self.u))
-                O.paste(frame, ic, x, y, a, scale=(0.5 + 0.5 * ease_out_back(min(1, (t - lb.get("t_in", 0.3)) / 0.5))) * (1 + 0.06 * math.sin(t * 6)))
+                O.paste(
+                    frame,
+                    ic,
+                    x,
+                    y,
+                    a,
+                    scale=(0.5 + 0.5 * ease_out_back(min(1, (t - lb.get("t_in", 0.3)) / 0.5))) * (1 + 0.06 * math.sin(t * 6)),
+                )
                 O.paste(frame, spr, x, y + lb.get("icon_size", 120) * 0.62 * self.u, a, anchor="mt", scale=0.85 + 0.15 * k)
                 continue
             if lb.get("marker"):
@@ -605,6 +708,7 @@ class SceneRenderer:
 
     def _characters(self, frame, cam, spec, t):
         from .characters import Character, place
+
         if not spec.get("characters"):
             return
         cache = getattr(self, "_char_cache", {})
@@ -616,8 +720,13 @@ class SceneRenderer:
             key = (ch["design"], int(ch.get("height", 170) * self.u))
             if key not in cache:
                 cache[key] = Character(ch["design"], key[1])
-            pose = {"t": t + ch.get("t_offset", 0), "action": ch.get("action", "idle"), "facing": ch.get("facing", 1),
-                    "point_deg": ch.get("point_deg", -35), "mouth": 0.0}
+            pose = {
+                "t": t + ch.get("t_offset", 0),
+                "action": ch.get("action", "idle"),
+                "facing": ch.get("facing", 1),
+                "point_deg": ch.get("point_deg", -35),
+                "mouth": 0.0,
+            }
             x = y = None
             if "follow_route" in ch and getattr(self, "_route_tips", {}).get(ch["follow_route"]):
                 rt = spec["routes"][ch["follow_route"]]
@@ -634,6 +743,7 @@ class SceneRenderer:
                     pose["action"] = "walk"
                     # crossing water? -> ride a small boat (land test against Natural Earth)
                     from ..geo import inv_merc, country_at
+
                     wx, wy = cam.to_world(x, y)
                     lon, lat = inv_merc(wx, wy)
                     if country_at(self.world, float(lon), float(lat)) is None:
@@ -643,7 +753,8 @@ class SceneRenderer:
                     pose.update(ch.get("arrive", {}))
             if x is None and "screen_keys" in ch:  # [[t, x_frac, y_frac, {pose}], ...] host-style placement
                 kf = ch["screen_keys"]
-                k0 = k1 = kf[0]; u_ = 0.0
+                k0 = k1 = kf[0]
+                u_ = 0.0
                 for k0, k1 in zip(kf[:-1], kf[1:]):
                     if k0[0] <= t <= k1[0]:
                         u_ = ease_in_out_cubic((t - k0[0]) / max(0.01, k1[0] - k0[0]))
@@ -663,9 +774,11 @@ class SceneRenderer:
             if x is None:
                 kf = ch["keys"]  # [[t, lon, lat, {pose overrides}], ...]
                 if t <= kf[0][0]:
-                    k0 = k1 = kf[0]; u_ = 0
+                    k0 = k1 = kf[0]
+                    u_ = 0
                 elif t >= kf[-1][0]:
-                    k0 = k1 = kf[-1]; u_ = 0
+                    k0 = k1 = kf[-1]
+                    u_ = 0
                 else:
                     for k0, k1 in zip(kf[:-1], kf[1:]):
                         if k0[0] <= t <= k1[0]:
@@ -707,6 +820,7 @@ class SceneRenderer:
     # ---------------------------------------------------------------- illustrative environments
     def _landscape_frames(self, spec):
         from .landscape import Landscape
+
         L = Landscape(spec["landscape"], self.W, self.H, spec.get("seed", 3))
         N = spec["frames"]
         vig = O.vignette(self.W, self.H, 0.7)
@@ -752,14 +866,25 @@ class SceneRenderer:
 def _boat_sprite(w):
     """Small illustrated boat (lateen sail) used when a character crosses the sea."""
     from .illustrated import INK
+
     ss = 3
     W_, H_ = w * ss, int(w * 0.9) * ss
     img = Image.new("RGBA", (W_, H_), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     hy = H_ * 0.72
-    d.polygon([(W_ * 0.02, hy), (W_ * 0.98, hy), (W_ * 0.8, H_ * 0.97), (W_ * 0.2, H_ * 0.97)], fill=(150, 98, 58, 255), outline=INK + (255,), width=2 * ss)
+    d.polygon(
+        [(W_ * 0.02, hy), (W_ * 0.98, hy), (W_ * 0.8, H_ * 0.97), (W_ * 0.2, H_ * 0.97)],
+        fill=(150, 98, 58, 255),
+        outline=INK + (255,),
+        width=2 * ss,
+    )
     d.line([(W_ * 0.55, hy), (W_ * 0.55, H_ * 0.05)], fill=INK + (255,), width=2 * ss)
-    d.polygon([(W_ * 0.56, H_ * 0.06), (W_ * 0.95, hy - 6 * ss), (W_ * 0.57, hy - 6 * ss)], fill=(244, 236, 214, 255), outline=INK + (255,), width=2 * ss)
+    d.polygon(
+        [(W_ * 0.56, H_ * 0.06), (W_ * 0.95, hy - 6 * ss), (W_ * 0.57, hy - 6 * ss)],
+        fill=(244, 236, 214, 255),
+        outline=INK + (255,),
+        width=2 * ss,
+    )
     return img.reduce(ss)
 
 
@@ -773,7 +898,7 @@ def _smooth_path(pts, curve=0.18, n=80):
         nrm = np.array([-(b - a)[1], (b - a)[0]])
         ctrl = mid + nrm * curve
         tt = np.linspace(0, 1, n)[:, None]
-        seg = (1 - tt) ** 2 * a + 2 * (1 - tt) * tt * ctrl + tt ** 2 * b
+        seg = (1 - tt) ** 2 * a + 2 * (1 - tt) * tt * ctrl + tt**2 * b
         out.append(seg if i == 0 else seg[1:])
     return np.vstack(out)
 

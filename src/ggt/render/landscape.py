@@ -3,6 +3,7 @@
 Everything is drawn from simple shapes so it is original artwork. These scenes are *illustrative*
 (atmosphere), not reconstructions of specific buildings or events.
 """
+
 import math
 
 import numpy as np
@@ -66,15 +67,24 @@ def _palm(d, x, y, h, color):
 
 def _camel(d, x, y, s, color, phase=0.0):
     # stylised camel with rider, legs animated by phase
-    body = [(x - 1.0 * s, y - 1.0 * s), (x - 0.6 * s, y - 1.45 * s), (x - 0.2 * s, y - 1.25 * s), (x + 0.1 * s, y - 1.5 * s),
-            (x + 0.55 * s, y - 1.2 * s), (x + 0.7 * s, y - 1.0 * s), (x - 1.0 * s, y - 0.95 * s)]
+    body = [
+        (x - 1.0 * s, y - 1.0 * s),
+        (x - 0.6 * s, y - 1.45 * s),
+        (x - 0.2 * s, y - 1.25 * s),
+        (x + 0.1 * s, y - 1.5 * s),
+        (x + 0.55 * s, y - 1.2 * s),
+        (x + 0.7 * s, y - 1.0 * s),
+        (x - 1.0 * s, y - 0.95 * s),
+    ]
     d.polygon(body, fill=color)
     d.line([(x + 0.6 * s, y - 1.1 * s), (x + 0.95 * s, y - 1.6 * s), (x + 1.15 * s, y - 1.55 * s)], fill=color, width=max(2, int(0.18 * s)))
     for i, lx in enumerate((-0.8, -0.55, 0.35, 0.6)):
         sw = math.sin(phase + i * 1.7) * 0.18 * s
         d.line([(x + lx * s, y - 1.0 * s), (x + lx * s + sw, y)], fill=color, width=max(2, int(0.1 * s)))
     # rider with spear / banner
-    d.polygon([(x - 0.3 * s, y - 1.45 * s), (x - 0.05 * s, y - 1.45 * s), (x - 0.12 * s, y - 2.05 * s), (x - 0.25 * s, y - 2.05 * s)], fill=color)
+    d.polygon(
+        [(x - 0.3 * s, y - 1.45 * s), (x - 0.05 * s, y - 1.45 * s), (x - 0.12 * s, y - 2.05 * s), (x - 0.25 * s, y - 2.05 * s)], fill=color
+    )
     d.ellipse((x - 0.29 * s, y - 2.32 * s, x - 0.07 * s, y - 2.06 * s), fill=color)
     d.line([(x - 0.05 * s, y - 1.6 * s), (x + 0.15 * s, y - 2.9 * s)], fill=color, width=max(1, int(0.06 * s)))
 
@@ -102,7 +112,7 @@ class Landscape:
     def __init__(self, kind, W, H, seed=3):
         self.W, self.H, self.kind = W, H, kind
         self.pw = int(W * 1.25)  # extra width for panning
-        self.layers = []         # (img, parallax, anim)
+        self.layers = []  # (img, parallax, anim)
         self.stars = None
         getattr(self, "_" + kind)(seed)
 
@@ -111,7 +121,9 @@ class Landscape:
         H, pw = self.H, self.pw
         sky = _grad(pw, H, [(0, (6, 10, 26)), (0.55, (18, 30, 58)), (0.72, (58, 52, 70)), (1, (30, 24, 30))])
         rng = np.random.default_rng(seed)
-        self.stars = [(rng.uniform(0, pw), rng.uniform(0, H * 0.6), rng.uniform(0.4, 1.6), rng.uniform(0, 6.28)) for _ in range(int(pw * H / 3500))]
+        self.stars = [
+            (rng.uniform(0, pw), rng.uniform(0, H * 0.6), rng.uniform(0.4, 1.6), rng.uniform(0, 6.28)) for _ in range(int(pw * H / 3500))
+        ]
         self.layers.append((sky.convert("RGBA"), 0.05, None))
         moon = Image.new("RGBA", (pw, H), (0, 0, 0, 0))
         md = ImageDraw.Draw(moon)
@@ -122,7 +134,11 @@ class Landscape:
         md.ellipse((mx - mr, my - mr, mx + mr, my + mr), fill=(236, 232, 214, 255))
         md.ellipse((mx - mr * 0.55, my - mr * 1.1, mx + mr * 1.3, my + mr * 0.8), fill=(0, 0, 0, 0))
         self.layers.append((moon.filter(ImageFilter.GaussianBlur(1)), 0.08, None))
-        for base, amp, col, par, sd in ((0.70, 0.035, (48, 40, 52), 0.2, 1), (0.78, 0.04, (36, 30, 38), 0.45, 2), (0.88, 0.05, (20, 17, 22), 0.85, 3)):
+        for base, amp, col, par, sd in (
+            (0.70, 0.035, (48, 40, 52), 0.2, 1),
+            (0.78, 0.04, (36, 30, 38), 0.45, 2),
+            (0.88, 0.05, (20, 17, 22), 0.85, 3),
+        ):
             ys = _ridge(pw, H, H * base, H * amp, [1, 2.3, 4.1], seed + sd)
             self.layers.append((_layer_from_profile(pw, H, ys, col), par, None))
         self.layers.append((None, 0.6, "caravan"))
@@ -263,9 +279,14 @@ class Landscape:
                     x = W * x0 + t * 14 * sc
                     y = H * y0 + math.sin(t * 1.3 + i) * 3
                     s = H * 0.05 * sc
-                    d.polygon([(x - 1.6 * s, y), (x + 1.6 * s, y), (x + 1.1 * s, y + 0.45 * s), (x - 1.1 * s, y + 0.45 * s)], fill=(14, 14, 20, 255))
+                    d.polygon(
+                        [(x - 1.6 * s, y), (x + 1.6 * s, y), (x + 1.1 * s, y + 0.45 * s), (x - 1.1 * s, y + 0.45 * s)],
+                        fill=(14, 14, 20, 255),
+                    )
                     d.line([(x, y), (x, y - 2.2 * s)], fill=(14, 14, 20, 255), width=max(2, int(s * 0.08)))
-                    d.polygon([(x, y - 2.1 * s), (x + 1.4 * s, y - 0.4 * s), (x - 0.2 * s, y - 0.3 * s)], fill=(34, 30, 36, 255))  # lateen sail
+                    d.polygon(
+                        [(x, y - 2.1 * s), (x + 1.4 * s, y - 0.4 * s), (x - 0.2 * s, y - 0.3 * s)], fill=(34, 30, 36, 255)
+                    )  # lateen sail
                 frame.alpha_composite(lay)
                 continue
             crop = img.crop((int(off), 0, int(off) + W, H))

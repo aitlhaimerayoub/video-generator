@@ -1,4 +1,5 @@
 """Local text-to-speech: Piper (neural, offline) -> Windows SAPI -> silent timing fallback."""
+
 import re
 import subprocess
 import wave
@@ -24,7 +25,9 @@ def _prep(text):
 def write_wav(path, audio, sr=SR):
     a = np.clip(audio, -1, 1)
     with wave.open(str(path), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
         w.writeframes((a * 32767).astype(np.int16).tobytes())
 
 
@@ -62,6 +65,7 @@ class TTS:
         if engine in ("auto", "piper") and model.exists():
             try:
                 from piper import PiperVoice  # piper-tts >= 1.3
+
                 self._piper_voice = PiperVoice.load(str(model))
                 self.engine = "piper-python"
             except Exception as e:
@@ -75,8 +79,12 @@ class TTS:
         log.info("TTS engine: %s (voice %s)", self.engine, self.voice if self.engine.startswith("piper") else "-")
 
     def describe(self):
-        return {"piper-python": f"Piper neural voice ({self.voice})", "piper-exe": f"Piper neural voice ({self.voice})",
-                "sapi": "Windows built-in voice (install Piper for better quality)", "silent": "NO VOICE ENGINE - silent placeholder"}[self.engine]
+        return {
+            "piper-python": f"Piper neural voice ({self.voice})",
+            "piper-exe": f"Piper neural voice ({self.voice})",
+            "sapi": "Windows built-in voice (install Piper for better quality)",
+            "silent": "NO VOICE ENGINE - silent placeholder",
+        }[self.engine]
 
     def synth(self, text, out_wav):
         """Synthesise one sentence to out_wav; returns duration in seconds."""
@@ -90,12 +98,23 @@ class TTS:
             # project folder has an Arabic or accented name), so it always writes to a plain ASCII temp file.
             import os
             import tempfile
+
             tmp_dir = config.CACHE_DIR if str(config.CACHE_DIR).isascii() else Path(tempfile.gettempdir())
             import uuid
+
             tmp = tmp_dir / f"piper_{os.getpid()}_{uuid.uuid4().hex[:8]}.wav"
-            cmd = [config.piper_exe(), "--model", _ascii_path(self.model), "--output_file", str(tmp), "--length_scale", str(self.length_scale)]
-            r = subprocess.run(cmd, input=text.encode("utf-8"), capture_output=True,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            cmd = [
+                config.piper_exe(),
+                "--model",
+                _ascii_path(self.model),
+                "--output_file",
+                str(tmp),
+                "--length_scale",
+                str(self.length_scale),
+            ]
+            r = subprocess.run(
+                cmd, input=text.encode("utf-8"), capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            )
             if r.returncode != 0 or not tmp.exists():
                 err = (r.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:]
                 raise RuntimeError(f"Piper failed (exit code {r.returncode}) for voice {self.voice}: {' | '.join(err) or 'no message'}")
@@ -104,12 +123,19 @@ class TTS:
             write_wav(out_wav, resample(a, sr, SR), SR)
         elif self.engine == "sapi":
             tmp = out_wav.with_suffix(".sapi.wav")
-            ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-                  "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-*' } | Select-Object -First 1; "
-                  "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; $s.Rate = -1; "
-                  f"$s.SetOutputToWaveFile('{tmp}'); $s.Speak([Console]::In.ReadToEnd()); $s.Dispose()")
-            subprocess.run(["powershell", "-NoProfile", "-Command", ps], input=text.encode("utf-8"), capture_output=True, check=True,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            ps = (
+                "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-*' } | Select-Object -First 1; "
+                "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; $s.Rate = -1; "
+                f"$s.SetOutputToWaveFile('{tmp}'); $s.Speak([Console]::In.ReadToEnd()); $s.Dispose()"
+            )
+            subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps],
+                input=text.encode("utf-8"),
+                capture_output=True,
+                check=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             a, sr = read_wav(tmp)
             write_wav(out_wav, resample(a, sr, SR), SR)
             tmp.unlink(missing_ok=True)
@@ -130,6 +156,7 @@ class TTS:
             return resample(a, getattr(getattr(v, "config", None), "sample_rate", SR), SR)
         try:
             from piper import SynthesisConfig
+
             cfg = SynthesisConfig(length_scale=self.length_scale, noise_scale=0.6, noise_w_scale=0.8)
             gen = v.synthesize(text, syn_config=cfg)
         except Exception:
@@ -152,6 +179,7 @@ def _ascii_path(p):
         return p
     try:
         import ctypes
+
         buf = ctypes.create_unicode_buffer(1024)
         if ctypes.windll.kernel32.GetShortPathNameW(p, buf, 1024):
             return buf.value
@@ -171,6 +199,7 @@ def _trim(a, thr=0.008):
 
 def split_for_tts(text):
     from .util import split_sentences
+
     return [s for s in split_sentences(text) if s.strip()] or [text]
 
 
