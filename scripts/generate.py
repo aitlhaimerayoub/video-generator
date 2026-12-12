@@ -1,14 +1,14 @@
 """Command-line generator (same pipeline as the desktop app).
 
 Examples
-  generate.py "Egypt: How the Nile Shaped a Nation"
-  generate.py "Why Chile Is So Long" --minutes 3 --format shorts
+  python scripts/generate.py "Egypt: How the Nile Shaped a Nation"
+  python scripts/generate.py "Why Chile Is So Long" --minutes 3 --format shorts
 """
 import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ggt import config, pipeline  # noqa: E402
 
 FMT = {"youtube": (1920, 1080), "shorts": (1080, 1920), "preview": (1280, 720)}

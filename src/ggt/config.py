@@ -4,7 +4,9 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Repository root: src/ggt/config.py -> parents[2]. Runtime folders (data/, output/, logs/, tools/)
+# live at the repository root so existing installations keep working.
+ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 NE_DIR = DATA / "ne"
 CACHE_DIR = DATA / "cache"

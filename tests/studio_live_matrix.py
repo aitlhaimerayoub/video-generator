@@ -1,12 +1,12 @@
 """Live Studio test matrix (needs internet: Wikipedia / Wikidata / Wikimedia Commons). Run on the PC:
-    run_studio_tests.bat            (quick: 4 Shorts + failure cases, ~25-40 min)
-    run_studio_tests.bat --long     (also the 5-minute landscape documentary)
+    scripts\windows\run_studio_tests.bat            (quick: 4 Shorts + failure cases, ~25-40 min)
+    scripts\windows\run_studio_tests.bat --long     (also the 5-minute landscape documentary)
 Writes logs\\studio_test_report.md. Each case reports PASS / FAIL with the exact reason.
 """
 import json, sys, time, traceback
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 from ggt import config, studio, voices
 
 CASES = [
