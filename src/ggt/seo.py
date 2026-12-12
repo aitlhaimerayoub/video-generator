@@ -1,4 +1,5 @@
 """SEO package: titles, description with chapters and source credits, tags."""
+
 import re
 
 
@@ -50,15 +51,30 @@ def build(topic, script, plan, research, verified, world, voice_desc, music_desc
     desc.append("SOURCES")
     for s in research["sources"]:
         desc.append(f"- {s['title']} ({s['license']}): {s['url']}")
-    desc += ["", "CREDITS",
-             "- Maps: Natural Earth (public domain) - naturalearthdata.com",
-             "- Text adapted in part from Wikipedia, licensed CC BY-SA 4.0",
-             "- Facts cross-checked with Wikidata (CC0) and World Bank Open Data (CC BY 4.0)",
-             f"- Narration: {voice_desc}",
-             f"- Music & sound effects: {music_desc}",
-             "", "#geography #maps #documentary #" + re.sub(r"\W", "", name)]
-    tags = ["geography", "maps", "documentary", "geography documentary", "map animation", name, f"{name} geography",
-            f"{name} map", f"{name} history", main.continent or "", main.subregion or ""]
+    desc += [
+        "",
+        "CREDITS",
+        "- Maps: Natural Earth (public domain) - naturalearthdata.com",
+        "- Text adapted in part from Wikipedia, licensed CC BY-SA 4.0",
+        "- Facts cross-checked with Wikidata (CC0) and World Bank Open Data (CC BY 4.0)",
+        f"- Narration: {voice_desc}",
+        f"- Music & sound effects: {music_desc}",
+        "",
+        "#geography #maps #documentary #" + re.sub(r"\W", "", name),
+    ]
+    tags = [
+        "geography",
+        "maps",
+        "documentary",
+        "geography documentary",
+        "map animation",
+        name,
+        f"{name} geography",
+        f"{name} map",
+        f"{name} history",
+        main.continent or "",
+        main.subregion or "",
+    ]
     tags += [world.by_a3[a].short for a in mv.get("neighbors", [])[:5]]
     tags += mv.get("rivers", [])[:2]
     tags += [f for f in research.get("features", [])]
@@ -67,6 +83,13 @@ def build(topic, script, plan, research, verified, world, voice_desc, music_desc
     for tg in tags:
         tg = tg.strip()
         if tg and tg.lower() not in seen and total + len(tg) < 480:
-            seen.add(tg.lower()); clean.append(tg); total += len(tg) + 1
-    return {"titles": titles, "title": titles[0], "description": "\n".join(desc), "tags": clean,
-            "chapters": [{"time": _ts(s), "title": n} for s, n in chs]}
+            seen.add(tg.lower())
+            clean.append(tg)
+            total += len(tg) + 1
+    return {
+        "titles": titles,
+        "title": titles[0],
+        "description": "\n".join(desc),
+        "tags": clean,
+        "chapters": [{"time": _ts(s), "title": n} for s, n in chs],
+    }

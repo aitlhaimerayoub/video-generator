@@ -1,44 +1,137 @@
 """Builds stories/yusuf_ibn_tashfin_ar.json (Arabic, 3:00, voice-over ready)."""
+
 import json
 from pathlib import Path
 
-GOLD = [246, 186, 72]; TEAL = [72, 196, 214]; RED = [214, 84, 70]; SAND = [236, 214, 170]; CREAM = [240, 232, 214]
+GOLD = [246, 186, 72]
+TEAL = [72, 196, 214]
+RED = [214, 84, 70]
+SAND = [236, 214, 170]
+CREAM = [240, 232, 214]
 
 P = {  # lon, lat
-    "مراكش": (-7.99, 31.63), "أغمات": (-7.80, 31.42), "سجلماسة": (-4.27, 31.28), "فاس": (-4.98, 34.03), "طنجة": (-5.81, 35.77),
-    "سبتة": (-5.32, 35.89), "تلمسان": (-1.32, 34.88), "وهران": (-0.64, 35.70), "الجزائر": (3.06, 36.75),
-    "الجزيرة الخضراء": (-5.45, 36.13), "إشبيلية": (-5.98, 37.39), "بطليوس": (-6.97, 38.88), "طليطلة": (-4.02, 39.86),
-    "قرطبة": (-4.78, 37.88), "غرناطة": (-3.60, 37.18), "بلنسية": (-0.38, 39.47), "سرقسطة": (-0.88, 41.65), "الزلاقة": (-6.88, 38.95),
+    "مراكش": (-7.99, 31.63),
+    "أغمات": (-7.80, 31.42),
+    "سجلماسة": (-4.27, 31.28),
+    "فاس": (-4.98, 34.03),
+    "طنجة": (-5.81, 35.77),
+    "سبتة": (-5.32, 35.89),
+    "تلمسان": (-1.32, 34.88),
+    "وهران": (-0.64, 35.70),
+    "الجزائر": (3.06, 36.75),
+    "الجزيرة الخضراء": (-5.45, 36.13),
+    "إشبيلية": (-5.98, 37.39),
+    "بطليوس": (-6.97, 38.88),
+    "طليطلة": (-4.02, 39.86),
+    "قرطبة": (-4.78, 37.88),
+    "غرناطة": (-3.60, 37.18),
+    "بلنسية": (-0.38, 39.47),
+    "سرقسطة": (-0.88, 41.65),
+    "الزلاقة": (-6.88, 38.95),
 }
 
 # APPROXIMATE territories (clearly labelled as approximate on screen)
-REGION_A = [(-17, 21), (-13, 27), (-10, 29.5), (-9.8, 30.6), (-9.3, 32.0), (-7.6, 32.3), (-5.6, 31.9), (-3.7, 31.4), (-3.4, 29.5), (-5.5, 26), (-8, 22), (-12, 19.2), (-16.5, 19.2)]
-REGION_B = [(-17, 21), (-13, 27), (-9.9, 29.6), (-9.9, 31.5), (-9.3, 32.7), (-8.6, 33.5), (-6.9, 34.3), (-6.3, 35.4), (-5.95, 35.85), (-5.3, 36.0),
-            (-4.4, 35.3), (-2.9, 35.45), (-1.3, 35.45), (-0.6, 35.95), (1.0, 36.6), (3.2, 36.95), (3.4, 35.6), (1.0, 34.3), (-1.0, 32.4),
-            (-3.0, 30.5), (-5.5, 26), (-8, 22), (-12, 19.2), (-16.5, 19.2)]
-REGION_C = [(-9.6, 38.2), (-8.6, 38.9), (-7.0, 39.25), (-5.5, 39.1), (-4.3, 39.35), (-3.0, 39.55), (-2.0, 39.95), (-0.9, 40.25), (0.4, 40.05),
-            (0.6, 38.0), (-0.5, 36.9), (-2.0, 36.4), (-4.5, 36.2), (-5.7, 35.9), (-6.6, 36.5), (-7.6, 36.9), (-9.1, 36.9)]
-CASTILE_1086 = [(-9.3, 42.9), (-8.9, 41.9), (-8.7, 41.0), (-8.0, 40.3), (-6.8, 40.05), (-5.5, 39.7), (-4.2, 39.6), (-3.0, 39.8), (-2.4, 40.6),
-                (-2.6, 41.6), (-2.0, 42.3), (-1.9, 43.35), (-3.5, 43.6), (-5.5, 43.7), (-7.5, 43.9), (-8.9, 43.5)]
+REGION_A = [
+    (-17, 21),
+    (-13, 27),
+    (-10, 29.5),
+    (-9.8, 30.6),
+    (-9.3, 32.0),
+    (-7.6, 32.3),
+    (-5.6, 31.9),
+    (-3.7, 31.4),
+    (-3.4, 29.5),
+    (-5.5, 26),
+    (-8, 22),
+    (-12, 19.2),
+    (-16.5, 19.2),
+]
+REGION_B = [
+    (-17, 21),
+    (-13, 27),
+    (-9.9, 29.6),
+    (-9.9, 31.5),
+    (-9.3, 32.7),
+    (-8.6, 33.5),
+    (-6.9, 34.3),
+    (-6.3, 35.4),
+    (-5.95, 35.85),
+    (-5.3, 36.0),
+    (-4.4, 35.3),
+    (-2.9, 35.45),
+    (-1.3, 35.45),
+    (-0.6, 35.95),
+    (1.0, 36.6),
+    (3.2, 36.95),
+    (3.4, 35.6),
+    (1.0, 34.3),
+    (-1.0, 32.4),
+    (-3.0, 30.5),
+    (-5.5, 26),
+    (-8, 22),
+    (-12, 19.2),
+    (-16.5, 19.2),
+]
+REGION_C = [
+    (-9.6, 38.2),
+    (-8.6, 38.9),
+    (-7.0, 39.25),
+    (-5.5, 39.1),
+    (-4.3, 39.35),
+    (-3.0, 39.55),
+    (-2.0, 39.95),
+    (-0.9, 40.25),
+    (0.4, 40.05),
+    (0.6, 38.0),
+    (-0.5, 36.9),
+    (-2.0, 36.4),
+    (-4.5, 36.2),
+    (-5.7, 35.9),
+    (-6.6, 36.5),
+    (-7.6, 36.9),
+    (-9.1, 36.9),
+]
+CASTILE_1086 = [
+    (-9.3, 42.9),
+    (-8.9, 41.9),
+    (-8.7, 41.0),
+    (-8.0, 40.3),
+    (-6.8, 40.05),
+    (-5.5, 39.7),
+    (-4.2, 39.6),
+    (-3.0, 39.8),
+    (-2.4, 40.6),
+    (-2.6, 41.6),
+    (-2.0, 42.3),
+    (-1.9, 43.35),
+    (-3.5, 43.6),
+    (-5.5, 43.7),
+    (-7.5, 43.9),
+    (-8.9, 43.5),
+]
 
 
 def city(name, t_in, capital=False, side=1, color=None, dot=None):
     d = {"name": name, "lonlat": P[name], "t_in": t_in, "capital": capital, "side": side}
-    if color: d["color"] = color
-    if dot: d["dot"] = dot
+    if color:
+        d["color"] = color
+    if dot:
+        d["dot"] = dot
     return d
 
 
 def label(text, lonlat, t_in, size="small", color=SAND, t_out=None):
     d = {"text": text, "lonlat": lonlat, "t_in": t_in, "size": size, "color": color, "upper": False}
-    if t_out: d["t_out"] = t_out
+    if t_out:
+        d["t_out"] = t_out
     return d
 
 
 def arrow(a, b, t0, t1, color=GOLD, curve=0.18, width=7, mid=None, t_out=None, dashed=False):
     pts = [P[a] if isinstance(a, str) else a] + ([mid] if mid else []) + [P[b] if isinstance(b, str) else b]
     d = {"points": pts, "t0": t0, "t1": t1, "color": color, "curve": curve, "width": width, "dashed": dashed}
-    if t_out: d["t_out"] = t_out
+    if t_out:
+        d["t_out"] = t_out
     return d
 
 
@@ -67,108 +160,330 @@ narration = [
 APPROX = "الحدود والمسارات على الخريطة تقريبية"
 scenes = [
     # ------------------------------------------------ 1. INTRO
-    {"start": 0.0, "end": 12.0, "type": "landscape", "landscape": "desert_night", "seed": 3, "letterbox": True, "chapter": "مقدمة",
-     "cards": [{"kind": "ar_title", "text": "يوسف بن تاشفين", "sub": "مؤسس دولة المرابطين وبطل معركة الزلاقة", "kicker": "وثائقي تاريخي",
-                "t_in": 1.0, "t_out": 11.3, "y": 0.36}]},
-    {"start": 12.0, "end": 22.0, "type": "globe", "globe": {"lon": -6.0, "lat": 31.0, "zoom": 3.4, "title_out": 9.0}, "fade_in": 15,
-     "cards": [{"kind": "ar_title", "text": "دولة المرابطين", "sub": "القرن الحادي عشر الميلادي", "t_in": 0.8, "t_out": 8.5, "size": 96, "y": 0.2}]},
+    {
+        "start": 0.0,
+        "end": 12.0,
+        "type": "landscape",
+        "landscape": "desert_night",
+        "seed": 3,
+        "letterbox": True,
+        "chapter": "مقدمة",
+        "cards": [
+            {
+                "kind": "ar_title",
+                "text": "يوسف بن تاشفين",
+                "sub": "مؤسس دولة المرابطين وبطل معركة الزلاقة",
+                "kicker": "وثائقي تاريخي",
+                "t_in": 1.0,
+                "t_out": 11.3,
+                "y": 0.36,
+            }
+        ],
+    },
+    {
+        "start": 12.0,
+        "end": 22.0,
+        "type": "globe",
+        "globe": {"lon": -6.0, "lat": 31.0, "zoom": 3.4, "title_out": 9.0},
+        "fade_in": 15,
+        "cards": [
+            {
+                "kind": "ar_title",
+                "text": "دولة المرابطين",
+                "sub": "القرن الحادي عشر الميلادي",
+                "t_in": 0.8,
+                "t_out": 8.5,
+                "size": 96,
+                "y": 0.2,
+            }
+        ],
+    },
     # ------------------------------------------------ 2. MAP OF MOROCCO + EXPANSION
-    {"start": 22.0, "end": 50.0, "type": "map", "from_view": [-8.0, 26.0, 38], "view": [-6.0, 28.5, 26], "move": 4.0, "fade_in": 15,
-     "chapter": "من الصحراء إلى الأطلس",
-     "cards": [{"kind": "ar_chapter", "text": "من الصحراء إلى الأطلس", "number": 1, "t_in": 0.5, "t_out": 6.5},
-               {"kind": "date_card", "text": "1054م", "sub": "سجلماسة", "t_in": 14.5, "t_out": 21.0},
-               {"kind": "note", "text": APPROX, "t_in": 8.0}],
-     "labels": [label("الصحراء الكبرى", (-3.0, 26.5), 2.0, "med"), label("المحيط الأطلسي", (-15.5, 29.5), 2.5, "small", [140, 180, 210]),
-                label("جبال الأطلس", (-6.0, 31.9), 19.5, "small"), label("صنهاجة - لمتونة", (-11.5, 21.2), 4.0, "small", GOLD)],
-     "regions": [{"polys": [REGION_A], "color": GOLD, "t_in": 17.0, "t_out": 23.0, "fill": 0.28},
-                 {"polys": [REGION_B], "color": GOLD, "t_in": 21.5, "fill": 0.3}],
-     "arrows": [arrow((-12.0, 20.5), "سجلماسة", 11.5, 15.0, mid=(-8.0, 26.5), curve=0.05),
-                arrow("سجلماسة", "أغمات", 16.0, 18.5, curve=-0.25)],
-     "cities": [city("سجلماسة", 14.8), city("أغمات", 18.3, side=-1)]},
+    {
+        "start": 22.0,
+        "end": 50.0,
+        "type": "map",
+        "from_view": [-8.0, 26.0, 38],
+        "view": [-6.0, 28.5, 26],
+        "move": 4.0,
+        "fade_in": 15,
+        "chapter": "من الصحراء إلى الأطلس",
+        "cards": [
+            {"kind": "ar_chapter", "text": "من الصحراء إلى الأطلس", "number": 1, "t_in": 0.5, "t_out": 6.5},
+            {"kind": "date_card", "text": "1054م", "sub": "سجلماسة", "t_in": 14.5, "t_out": 21.0},
+            {"kind": "note", "text": APPROX, "t_in": 8.0},
+        ],
+        "labels": [
+            label("الصحراء الكبرى", (-3.0, 26.5), 2.0, "med"),
+            label("المحيط الأطلسي", (-15.5, 29.5), 2.5, "small", [140, 180, 210]),
+            label("جبال الأطلس", (-6.0, 31.9), 19.5, "small"),
+            label("صنهاجة - لمتونة", (-11.5, 21.2), 4.0, "small", GOLD),
+        ],
+        "regions": [
+            {"polys": [REGION_A], "color": GOLD, "t_in": 17.0, "t_out": 23.0, "fill": 0.28},
+            {"polys": [REGION_B], "color": GOLD, "t_in": 21.5, "fill": 0.3},
+        ],
+        "arrows": [
+            arrow((-12.0, 20.5), "سجلماسة", 11.5, 15.0, mid=(-8.0, 26.5), curve=0.05),
+            arrow("سجلماسة", "أغمات", 16.0, 18.5, curve=-0.25),
+        ],
+        "cities": [city("سجلماسة", 14.8), city("أغمات", 18.3, side=-1)],
+    },
     # ------------------------------------------------ 3. YUSUF + MARRAKESH
-    {"start": 50.0, "end": 62.0, "type": "map", "view": [-7.4, 31.7, 5.5], "move": 2.6, "chapter": "يوسف بن تاشفين ومراكش",
-     "cards": [{"kind": "ar_chapter", "text": "يوسف بن تاشفين ومراكش", "number": 2, "t_in": 0.6, "t_out": 6.5},
-               {"kind": "date_card", "text": "نحو 1070م", "sub": "بداية تشييد مراكش", "t_in": 10.3}],
-     "regions": [{"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.18}],
-     "labels": [label("جبال الأطلس الكبير", (-7.3, 31.05), 3.0, "small")],
-     "cities": [city("أغمات", 1.5, side=1), city("مراكش", 10.6, capital=True, side=-1)]},
-    {"start": 62.0, "end": 71.0, "type": "landscape", "landscape": "atlas_dusk", "seed": 5, "fade_in": 15, "letterbox": True,
-     "cards": [{"kind": "ar_title", "text": "مراكش", "sub": "عاصمة المرابطين", "t_in": 0.8, "t_out": 8.6, "size": 120, "y": 0.3},
-               {"kind": "note", "text": "مشهد تمثيلي", "t_in": 0.5}]},
-    {"start": 71.0, "end": 80.0, "type": "map", "from_view": [-4.0, 33.5, 16], "view": [-2.6, 34.0, 15], "move": 1.0, "fade_in": 12,
-     "regions": [{"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.22}],
-     "arrows": [arrow("مراكش", "فاس", 0.8, 2.4), arrow("فاس", "طنجة", 2.4, 3.4, curve=0.1), arrow("طنجة", "سبتة", 3.4, 3.9, curve=0.3, width=5),
-                arrow("فاس", "تلمسان", 3.0, 4.6, curve=-0.12), arrow("تلمسان", "وهران", 4.6, 5.4, curve=0.2), arrow("وهران", "الجزائر", 5.4, 6.8, curve=0.15)],
-     "cities": [city("مراكش", 0.3, capital=True, side=-1), city("فاس", 2.4), city("طنجة", 3.4, side=-1), city("سبتة", 3.9),
-                city("تلمسان", 4.6), city("وهران", 5.4, side=-1), city("الجزائر", 6.8, side=-1)],
-     "cards": [{"kind": "note", "text": "تواريخ ضمّ المدن تختلف بين المصادر (نحو 1070 - 1083م)", "t_in": 1.0}]},
+    {
+        "start": 50.0,
+        "end": 62.0,
+        "type": "map",
+        "view": [-7.4, 31.7, 5.5],
+        "move": 2.6,
+        "chapter": "يوسف بن تاشفين ومراكش",
+        "cards": [
+            {"kind": "ar_chapter", "text": "يوسف بن تاشفين ومراكش", "number": 2, "t_in": 0.6, "t_out": 6.5},
+            {"kind": "date_card", "text": "نحو 1070م", "sub": "بداية تشييد مراكش", "t_in": 10.3},
+        ],
+        "regions": [{"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.18}],
+        "labels": [label("جبال الأطلس الكبير", (-7.3, 31.05), 3.0, "small")],
+        "cities": [city("أغمات", 1.5, side=1), city("مراكش", 10.6, capital=True, side=-1)],
+    },
+    {
+        "start": 62.0,
+        "end": 71.0,
+        "type": "landscape",
+        "landscape": "atlas_dusk",
+        "seed": 5,
+        "fade_in": 15,
+        "letterbox": True,
+        "cards": [
+            {"kind": "ar_title", "text": "مراكش", "sub": "عاصمة المرابطين", "t_in": 0.8, "t_out": 8.6, "size": 120, "y": 0.3},
+            {"kind": "note", "text": "مشهد تمثيلي", "t_in": 0.5},
+        ],
+    },
+    {
+        "start": 71.0,
+        "end": 80.0,
+        "type": "map",
+        "from_view": [-4.0, 33.5, 16],
+        "view": [-2.6, 34.0, 15],
+        "move": 1.0,
+        "fade_in": 12,
+        "regions": [{"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.22}],
+        "arrows": [
+            arrow("مراكش", "فاس", 0.8, 2.4),
+            arrow("فاس", "طنجة", 2.4, 3.4, curve=0.1),
+            arrow("طنجة", "سبتة", 3.4, 3.9, curve=0.3, width=5),
+            arrow("فاس", "تلمسان", 3.0, 4.6, curve=-0.12),
+            arrow("تلمسان", "وهران", 4.6, 5.4, curve=0.2),
+            arrow("وهران", "الجزائر", 5.4, 6.8, curve=0.15),
+        ],
+        "cities": [
+            city("مراكش", 0.3, capital=True, side=-1),
+            city("فاس", 2.4),
+            city("طنجة", 3.4, side=-1),
+            city("سبتة", 3.9),
+            city("تلمسان", 4.6),
+            city("وهران", 5.4, side=-1),
+            city("الجزائر", 6.8, side=-1),
+        ],
+        "cards": [{"kind": "note", "text": "تواريخ ضمّ المدن تختلف بين المصادر (نحو 1070 - 1083م)", "t_in": 1.0}],
+    },
     # ------------------------------------------------ 4. AL-ANDALUS
-    {"start": 80.0, "end": 92.0, "type": "map", "from_view": [-4.0, 36.5, 16], "view": [-4.2, 39.0, 12], "move": 2.6, "chapter": "الأندلس وملوك الطوائف",
-     "cards": [{"kind": "ar_chapter", "text": "الأندلس وملوك الطوائف", "number": 3, "t_in": 0.6, "t_out": 6.0},
-               {"kind": "date_card", "text": "1085م", "sub": "سقوط طليطلة", "t_in": 6.2},
-               {"kind": "note", "text": APPROX, "t_in": 3.0}],
-     "labels": [label("الأندلس", (-3.9, 38.55), 1.5, "big", SAND), label("قشتالة وليون", (-5.2, 40.75), 4.5, "med", [236, 150, 140])],
-     "regions": [{"polys": [CASTILE_1086], "color": RED, "t_in": 4.0, "fill": 0.25}],
-     "cities": [city("إشبيلية", 2.0), city("قرطبة", 2.3), city("غرناطة", 2.6), city("بطليوس", 2.9, side=-1), city("بلنسية", 3.2, side=-1),
-                city("سرقسطة", 3.5), city("طليطلة", 6.2, dot=RED)]},
-    {"start": 92.0, "end": 98.5, "type": "landscape", "landscape": "arches", "fade_in": 12, "letterbox": True,
-     "cards": [{"kind": "ar_title", "text": "نداء الأندلس", "sub": "المعتمد بن عباد يستنجد بالمرابطين", "t_in": 0.6, "t_out": 6.2, "size": 96, "y": 0.3},
-               {"kind": "note", "text": "مشهد تمثيلي: أقواس على الطراز الأندلسي", "t_in": 0.5}]},
-    {"start": 98.5, "end": 102.5, "type": "landscape", "landscape": "strait", "fade_in": 10, "letterbox": True,
-     "cards": [{"kind": "note", "text": "مشهد تمثيلي: عبور المضيق", "t_in": 0.3}]},
-    {"start": 102.5, "end": 106.5, "type": "map", "view": [-5.7, 36.6, 6.0], "from_view": [-5.55, 36.4, 5.0], "move": 0.8, "fade_in": 10,
-     "arrows": [arrow("سبتة", "الجزيرة الخضراء", 0.3, 1.6, curve=0.25), arrow("الجزيرة الخضراء", "إشبيلية", 1.7, 3.4, curve=-0.15)],
-     "labels": [label("مضيق جبل طارق", (-6.35, 35.95), 0.4, "small", [150, 190, 220])],
-     "cities": [city("سبتة", 0.1, side=-1), city("الجزيرة الخضراء", 1.6), city("إشبيلية", 3.3)],
-     "cards": [{"kind": "date_card", "text": "1086م", "sub": "العبور إلى الأندلس", "t_in": 0.2}]},
+    {
+        "start": 80.0,
+        "end": 92.0,
+        "type": "map",
+        "from_view": [-4.0, 36.5, 16],
+        "view": [-4.2, 39.0, 12],
+        "move": 2.6,
+        "chapter": "الأندلس وملوك الطوائف",
+        "cards": [
+            {"kind": "ar_chapter", "text": "الأندلس وملوك الطوائف", "number": 3, "t_in": 0.6, "t_out": 6.0},
+            {"kind": "date_card", "text": "1085م", "sub": "سقوط طليطلة", "t_in": 6.2},
+            {"kind": "note", "text": APPROX, "t_in": 3.0},
+        ],
+        "labels": [label("الأندلس", (-3.9, 38.55), 1.5, "big", SAND), label("قشتالة وليون", (-5.2, 40.75), 4.5, "med", [236, 150, 140])],
+        "regions": [{"polys": [CASTILE_1086], "color": RED, "t_in": 4.0, "fill": 0.25}],
+        "cities": [
+            city("إشبيلية", 2.0),
+            city("قرطبة", 2.3),
+            city("غرناطة", 2.6),
+            city("بطليوس", 2.9, side=-1),
+            city("بلنسية", 3.2, side=-1),
+            city("سرقسطة", 3.5),
+            city("طليطلة", 6.2, dot=RED),
+        ],
+    },
+    {
+        "start": 92.0,
+        "end": 98.5,
+        "type": "landscape",
+        "landscape": "arches",
+        "fade_in": 12,
+        "letterbox": True,
+        "cards": [
+            {
+                "kind": "ar_title",
+                "text": "نداء الأندلس",
+                "sub": "المعتمد بن عباد يستنجد بالمرابطين",
+                "t_in": 0.6,
+                "t_out": 6.2,
+                "size": 96,
+                "y": 0.3,
+            },
+            {"kind": "note", "text": "مشهد تمثيلي: أقواس على الطراز الأندلسي", "t_in": 0.5},
+        ],
+    },
+    {
+        "start": 98.5,
+        "end": 102.5,
+        "type": "landscape",
+        "landscape": "strait",
+        "fade_in": 10,
+        "letterbox": True,
+        "cards": [{"kind": "note", "text": "مشهد تمثيلي: عبور المضيق", "t_in": 0.3}],
+    },
+    {
+        "start": 102.5,
+        "end": 106.5,
+        "type": "map",
+        "view": [-5.7, 36.6, 6.0],
+        "from_view": [-5.55, 36.4, 5.0],
+        "move": 0.8,
+        "fade_in": 10,
+        "arrows": [arrow("سبتة", "الجزيرة الخضراء", 0.3, 1.6, curve=0.25), arrow("الجزيرة الخضراء", "إشبيلية", 1.7, 3.4, curve=-0.15)],
+        "labels": [label("مضيق جبل طارق", (-6.35, 35.95), 0.4, "small", [150, 190, 220])],
+        "cities": [city("سبتة", 0.1, side=-1), city("الجزيرة الخضراء", 1.6), city("إشبيلية", 3.3)],
+        "cards": [{"kind": "date_card", "text": "1086م", "sub": "العبور إلى الأندلس", "t_in": 0.2}],
+    },
     # ------------------------------------------------ 5. BATTLE OF SAGRAJAS (AL-ZALLAQA)
-    {"start": 106.5, "end": 117.0, "type": "map", "from_view": [-5.7, 37.2, 5.5], "view": [-5.3, 38.6, 8.0], "move": 1.6, "chapter": "معركة الزلاقة",
-     "cards": [{"kind": "ar_chapter", "text": "معركة الزلاقة", "number": 4, "t_in": 0.4, "t_out": 5.5},
-               {"kind": "date_card", "text": "23 أكتوبر 1086م", "sub": "يوم الجمعة", "t_in": 6.0}],
-     "arrows": [arrow("إشبيلية", "بطليوس", 1.5, 4.2, curve=0.12), arrow("طليطلة", (-6.75, 39.02), 2.8, 5.8, color=RED, curve=-0.12)],
-     "cities": [city("إشبيلية", 0.5), city("بطليوس", 4.0, side=-1), city("طليطلة", 2.5, dot=RED)],
-     "labels": [label("الزلاقة", (-6.2, 38.98), 5.5, "med", GOLD)]},
-    {"start": 117.0, "end": 137.0, "type": "map", "view": [-6.89, 38.945, 0.55], "move": 2.4, "drift": 0.03,
-     "cards": [{"kind": "note", "text": "تمثيل تخطيطي تقريبي للمعركة وفق روايات المصادر", "t_in": 1.0}],
-     "cities": [city("بطليوس", 0.5, capital=False, side=1)],
-     "labels": [label("سهل الزلاقة", (-6.78, 39.02), 2.0, "med", SAND, t_out=10.5)],
-     "units": [
-         {"label": "قوات الأندلس (المقدمة)", "color": TEAL, "t_in": 3.0, "path": [[3.0, -6.89, 38.972]]},
-         {"label": "المرابطون", "color": GOLD, "t_in": 4.2, "path": [[4.2, -6.815, 38.928], [14.6, -6.815, 38.928], [17.5, -6.818, 38.992]]},
-         {"label": "يوسف بن تاشفين (المؤخرة)", "color": GOLD, "t_in": 5.4, "w": 1.2, "path": [[5.4, -6.965, 38.928], [14.8, -6.965, 38.928], [18.0, -6.962, 38.992]]},
-         {"label": "جيش قشتالة - ألفونسو السادس", "color": RED, "t_in": 6.5, "w": 1.3,
-          "path": [[6.5, -6.89, 39.075], [11.0, -6.89, 39.07], [13.0, -6.89, 39.015], [17.0, -6.89, 39.015], [19.5, -6.89, 39.075]]}],
-     "arrows": [arrow((-6.89, 39.06), (-6.89, 38.99), 11.0, 13.0, color=RED, curve=0.0, width=9, t_out=16.5),
-                arrow((-6.815, 38.945), (-6.86, 39.012), 14.6, 17.0, color=GOLD, curve=0.3, width=8, t_out=19.8),
-                arrow((-6.965, 38.945), (-6.92, 39.012), 14.8, 17.2, color=GOLD, curve=-0.3, width=8, t_out=19.8),
-                arrow((-6.89, 39.03), (-6.89, 39.10), 17.4, 19.4, color=RED, curve=0.0, width=6, dashed=True)]},
-    {"start": 137.0, "end": 143.0, "type": "landscape", "landscape": "battle_dawn", "fade_in": 15, "letterbox": True,
-     "cards": [{"kind": "ar_title", "text": "النصر في الزلاقة", "sub": "23 أكتوبر 1086م", "t_in": 0.5, "t_out": 5.7, "size": 104, "y": 0.28},
-               {"kind": "note", "text": "مشهد تمثيلي", "t_in": 0.3}]},
+    {
+        "start": 106.5,
+        "end": 117.0,
+        "type": "map",
+        "from_view": [-5.7, 37.2, 5.5],
+        "view": [-5.3, 38.6, 8.0],
+        "move": 1.6,
+        "chapter": "معركة الزلاقة",
+        "cards": [
+            {"kind": "ar_chapter", "text": "معركة الزلاقة", "number": 4, "t_in": 0.4, "t_out": 5.5},
+            {"kind": "date_card", "text": "23 أكتوبر 1086م", "sub": "يوم الجمعة", "t_in": 6.0},
+        ],
+        "arrows": [arrow("إشبيلية", "بطليوس", 1.5, 4.2, curve=0.12), arrow("طليطلة", (-6.75, 39.02), 2.8, 5.8, color=RED, curve=-0.12)],
+        "cities": [city("إشبيلية", 0.5), city("بطليوس", 4.0, side=-1), city("طليطلة", 2.5, dot=RED)],
+        "labels": [label("الزلاقة", (-6.2, 38.98), 5.5, "med", GOLD)],
+    },
+    {
+        "start": 117.0,
+        "end": 137.0,
+        "type": "map",
+        "view": [-6.89, 38.945, 0.55],
+        "move": 2.4,
+        "drift": 0.03,
+        "cards": [{"kind": "note", "text": "تمثيل تخطيطي تقريبي للمعركة وفق روايات المصادر", "t_in": 1.0}],
+        "cities": [city("بطليوس", 0.5, capital=False, side=1)],
+        "labels": [label("سهل الزلاقة", (-6.78, 39.02), 2.0, "med", SAND, t_out=10.5)],
+        "units": [
+            {"label": "قوات الأندلس (المقدمة)", "color": TEAL, "t_in": 3.0, "path": [[3.0, -6.89, 38.972]]},
+            {
+                "label": "المرابطون",
+                "color": GOLD,
+                "t_in": 4.2,
+                "path": [[4.2, -6.815, 38.928], [14.6, -6.815, 38.928], [17.5, -6.818, 38.992]],
+            },
+            {
+                "label": "يوسف بن تاشفين (المؤخرة)",
+                "color": GOLD,
+                "t_in": 5.4,
+                "w": 1.2,
+                "path": [[5.4, -6.965, 38.928], [14.8, -6.965, 38.928], [18.0, -6.962, 38.992]],
+            },
+            {
+                "label": "جيش قشتالة - ألفونسو السادس",
+                "color": RED,
+                "t_in": 6.5,
+                "w": 1.3,
+                "path": [[6.5, -6.89, 39.075], [11.0, -6.89, 39.07], [13.0, -6.89, 39.015], [17.0, -6.89, 39.015], [19.5, -6.89, 39.075]],
+            },
+        ],
+        "arrows": [
+            arrow((-6.89, 39.06), (-6.89, 38.99), 11.0, 13.0, color=RED, curve=0.0, width=9, t_out=16.5),
+            arrow((-6.815, 38.945), (-6.86, 39.012), 14.6, 17.0, color=GOLD, curve=0.3, width=8, t_out=19.8),
+            arrow((-6.965, 38.945), (-6.92, 39.012), 14.8, 17.2, color=GOLD, curve=-0.3, width=8, t_out=19.8),
+            arrow((-6.89, 39.03), (-6.89, 39.10), 17.4, 19.4, color=RED, curve=0.0, width=6, dashed=True),
+        ],
+    },
+    {
+        "start": 137.0,
+        "end": 143.0,
+        "type": "landscape",
+        "landscape": "battle_dawn",
+        "fade_in": 15,
+        "letterbox": True,
+        "cards": [
+            {"kind": "ar_title", "text": "النصر في الزلاقة", "sub": "23 أكتوبر 1086م", "t_in": 0.5, "t_out": 5.7, "size": 104, "y": 0.28},
+            {"kind": "note", "text": "مشهد تمثيلي", "t_in": 0.3},
+        ],
+    },
     # ------------------------------------------------ 6. EMPIRE ACROSS NORTH AFRICA + AL-ANDALUS
-    {"start": 143.0, "end": 163.0, "type": "map", "from_view": [-4.5, 37.5, 9], "view": [-5.5, 33.5, 27], "move": 9.0, "fade_in": 15,
-     "chapter": "دولة بين قارتين",
-     "cards": [{"kind": "ar_chapter", "text": "دولة بين قارتين", "number": 5, "t_in": 0.4, "t_out": 6.0},
-               {"kind": "note", "text": "الحدود تقريبية - الوضع نحو سنة 1106م", "t_in": 9.5}],
-     "regions": [{"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.3},
-                 {"polys": [REGION_C], "color": GOLD, "t_in": 4.5, "fill": 0.32},
-                 {"polys": [CASTILE_1086], "color": RED, "t_in": 0.0, "t_out": 9.0, "fill": 0.14}],
-     "cities": [city("غرناطة", 3.0), city("إشبيلية", 5.0, side=-1), city("مراكش", 10.5, capital=True, side=-1), city("بلنسية", 7.0)],
-     "labels": [label("غرناطة 1090م", (-3.1, 37.55), 3.2, "small", GOLD, t_out=10.0), label("إشبيلية 1091م", (-6.6, 37.75), 5.2, "small", GOLD, t_out=10.0),
-                label("دولة المرابطين", (-2.5, 31.0), 11.5, "big", [250, 224, 160]), label("الأندلس", (-4.0, 38.6), 12.0, "med", SAND),
-                label("المغرب", (-5.2, 33.3), 12.3, "med", SAND)]},
+    {
+        "start": 143.0,
+        "end": 163.0,
+        "type": "map",
+        "from_view": [-4.5, 37.5, 9],
+        "view": [-5.5, 33.5, 27],
+        "move": 9.0,
+        "fade_in": 15,
+        "chapter": "دولة بين قارتين",
+        "cards": [
+            {"kind": "ar_chapter", "text": "دولة بين قارتين", "number": 5, "t_in": 0.4, "t_out": 6.0},
+            {"kind": "note", "text": "الحدود تقريبية - الوضع نحو سنة 1106م", "t_in": 9.5},
+        ],
+        "regions": [
+            {"polys": [REGION_B], "color": GOLD, "t_in": 0.0, "fill": 0.3},
+            {"polys": [REGION_C], "color": GOLD, "t_in": 4.5, "fill": 0.32},
+            {"polys": [CASTILE_1086], "color": RED, "t_in": 0.0, "t_out": 9.0, "fill": 0.14},
+        ],
+        "cities": [city("غرناطة", 3.0), city("إشبيلية", 5.0, side=-1), city("مراكش", 10.5, capital=True, side=-1), city("بلنسية", 7.0)],
+        "labels": [
+            label("غرناطة 1090م", (-3.1, 37.55), 3.2, "small", GOLD, t_out=10.0),
+            label("إشبيلية 1091م", (-6.6, 37.75), 5.2, "small", GOLD, t_out=10.0),
+            label("دولة المرابطين", (-2.5, 31.0), 11.5, "big", [250, 224, 160]),
+            label("الأندلس", (-4.0, 38.6), 12.0, "med", SAND),
+            label("المغرب", (-5.2, 33.3), 12.3, "med", SAND),
+        ],
+    },
     # ------------------------------------------------ 7. LEGACY
-    {"start": 163.0, "end": 180.0, "type": "landscape", "landscape": "atlas_dusk", "seed": 11, "fade_in": 20, "letterbox": True, "pan": 0.6,
-     "chapter": "الإرث", "fade_out_black": 45,
-     "cards": [{"kind": "ar_title", "text": "يوسف بن تاشفين", "sub": "أمير المسلمين · توفي في مراكش سنة 1106م", "kicker": "الإرث",
-                "t_in": 1.0, "size": 116, "y": 0.3}]},
+    {
+        "start": 163.0,
+        "end": 180.0,
+        "type": "landscape",
+        "landscape": "atlas_dusk",
+        "seed": 11,
+        "fade_in": 20,
+        "letterbox": True,
+        "pan": 0.6,
+        "chapter": "الإرث",
+        "fade_out_black": 45,
+        "cards": [
+            {
+                "kind": "ar_title",
+                "text": "يوسف بن تاشفين",
+                "sub": "أمير المسلمين · توفي في مراكش سنة 1106م",
+                "kicker": "الإرث",
+                "t_in": 1.0,
+                "size": 116,
+                "y": 0.3,
+            }
+        ],
+    },
 ]
 
 story = {
     "title": "يوسف بن تاشفين: مؤسس دولة المرابطين وبطل معركة الزلاقة",
     "folder": "Youssef_Ibn_Tashfin_Arabic_Documentary",
     "file_name": "Youssef_Ibn_Tashfin_Arabic_Documentary_1080p",
-    "language": "ar", "duration": 180.0, "music_mood": "hijaz",
+    "language": "ar",
+    "duration": 180.0,
+    "music_mood": "hijaz",
     "drum_ranges": [[106.5, 137.0]],
     "sfx": [[0.2, "riser"], [1.2, "hit"], [12.6, "whoosh"]],
     "narration": [{"start": a, "end": b, "text": t} for a, b, t in narration],
@@ -189,4 +504,4 @@ story = {
 Path(__file__).with_name("yusuf_ibn_tashfin_ar.json").write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")
 print("ok", len(scenes), "scenes,", sum(len(t.split()) for _, _, t in narration), "words")
 for a, b, t in narration:
-    print(f"{a:6.1f}-{b:6.1f} {b-a:4.1f}s {len(t.split()):2d}w {len(t.split())/(b-a):.2f} w/s")
+    print(f"{a:6.1f}-{b:6.1f} {b - a:4.1f}s {len(t.split()):2d}w {len(t.split()) / (b - a):.2f} w/s")

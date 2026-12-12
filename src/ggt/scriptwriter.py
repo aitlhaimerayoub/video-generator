@@ -4,9 +4,9 @@ Every number in the narration comes from the verified fact sheet; descriptive se
 from Wikipedia (cited in the description) after passing the fact-check. An optional local LLM
 (Ollama) may polish wording, but its output is rejected if it introduces any new number or name.
 """
+
 import itertools
 import json
-import random
 import re
 import urllib.request
 
@@ -15,13 +15,68 @@ from .factcheck import check_sentence
 from .research import candidate_sentences
 from .util import log, spoken_number, bearing_word
 
-GEO_WORDS = ["river", "desert", "valley", "delta", "coast", "mountain", "sea", "ocean", "climate", "rain", "water", "border",
-             "plateau", "oasis", "basin", "lake", "island", "peninsula", "fertile", "population", "settle", "irrigat", "flood", "dam", "land"]
+GEO_WORDS = [
+    "river",
+    "desert",
+    "valley",
+    "delta",
+    "coast",
+    "mountain",
+    "sea",
+    "ocean",
+    "climate",
+    "rain",
+    "water",
+    "border",
+    "plateau",
+    "oasis",
+    "basin",
+    "lake",
+    "island",
+    "peninsula",
+    "fertile",
+    "population",
+    "settle",
+    "irrigat",
+    "flood",
+    "dam",
+    "land",
+]
 
-REFERENCE_COUNTRIES = ["France", "Germany", "Spain", "Italy", "United Kingdom", "Japan", "Texas", "Poland", "Portugal",
-                       "Greece", "Norway", "Sweden", "Turkey", "Egypt", "Mexico", "Brazil", "India", "Australia",
-                       "South Korea", "Netherlands", "Belgium", "Switzerland", "Ireland", "Morocco", "Nigeria",
-                       "Argentina", "Canada", "China", "United States of America", "Russia", "Saudi Arabia", "Iran"]
+REFERENCE_COUNTRIES = [
+    "France",
+    "Germany",
+    "Spain",
+    "Italy",
+    "United Kingdom",
+    "Japan",
+    "Texas",
+    "Poland",
+    "Portugal",
+    "Greece",
+    "Norway",
+    "Sweden",
+    "Turkey",
+    "Egypt",
+    "Mexico",
+    "Brazil",
+    "India",
+    "Australia",
+    "South Korea",
+    "Netherlands",
+    "Belgium",
+    "Switzerland",
+    "Ireland",
+    "Morocco",
+    "Nigeria",
+    "Argentina",
+    "Canada",
+    "China",
+    "United States of America",
+    "Russia",
+    "Saudi Arabia",
+    "Iran",
+]
 
 
 def beat(text, visual, section, **kw):
@@ -39,11 +94,19 @@ def _join(names):
 
 def display_name(c):
     n = c.name
-    return {"United States of America": "the United States", "United Kingdom": "the United Kingdom",
-            "Democratic Republic of the Congo": "the Democratic Republic of the Congo", "Republic of the Congo": "the Republic of the Congo",
-            "Netherlands": "the Netherlands", "Philippines": "the Philippines", "Central African Republic": "the Central African Republic",
-            "United Arab Emirates": "the United Arab Emirates", "Czechia": "Czechia", "Gambia": "the Gambia",
-            "Bahamas": "the Bahamas"}.get(n, n)
+    return {
+        "United States of America": "the United States",
+        "United Kingdom": "the United Kingdom",
+        "Democratic Republic of the Congo": "the Democratic Republic of the Congo",
+        "Republic of the Congo": "the Republic of the Congo",
+        "Netherlands": "the Netherlands",
+        "Philippines": "the Philippines",
+        "Central African Republic": "the Central African Republic",
+        "United Arab Emirates": "the United Arab Emirates",
+        "Czechia": "Czechia",
+        "Gambia": "the Gambia",
+        "Bahamas": "the Bahamas",
+    }.get(n, n)
 
 
 def area_comparison(world, target, exclude=()):
@@ -103,7 +166,6 @@ def topic_hook(topic, main_name, world=None):
 
 
 def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
-    rng = random.Random(rng_seed)
     wpm = config.WORDS_PER_MINUTE
     target_words = int(target_seconds / 60 * wpm * 0.92)
     a3s = [a for a in research["countries"] if a in verified] or research["countries"]
@@ -114,8 +176,12 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
     others = [world.by_a3[a] for a in a3s[1:3]]
     name = display_name(main)
     Name = name[0].upper() + name[1:]
-    keywords = [main.name, main.short] + [o.name for o in others] + research.get("features", []) + \
-        [w for w in re.findall(r"[A-Za-z]{5,}", topic) if w.lower() not in ("story", "nation", "country", "world", "about")]
+    keywords = (
+        [main.name, main.short]
+        + [o.name for o in others]
+        + research.get("features", [])
+        + [w for w in re.findall(r"[A-Za-z]{5,}", topic) if w.lower() not in ("story", "nation", "country", "world", "about")]
+    )
     beats = []
     used_sentences = set()
     lon, lat = main.label
@@ -147,19 +213,30 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
 
     # ------------------------------------------------ 1. HOOK
     hook = topic_hook(topic, name, world)
-    lead_line = ""
     loc = f"{main.subregion}" if main.subregion else main.continent
     beats.append(beat(hook, {"type": "globe", "target": [lon, lat], "title": topic}, "Intro"))
     facts_line = []
     if mv.get("population"):
-        facts_line.append(f"is home to {'roughly' if mv.get('population_hedged') else 'about'} {spoken_number(mv['population'], approx=False)} people")
+        facts_line.append(
+            f"is home to {'roughly' if mv.get('population_hedged') else 'about'} {spoken_number(mv['population'], approx=False)} people"
+        )
     if mv.get("area_km2"):
         facts_line.append(f"covers {spoken_number(mv['area_km2'], 'square kilometres')}")
     intro2 = f"To find the answer, we travel to {name}, in {loc}." if hook.endswith("?") else f"Our journey begins in {name}, in {loc}."
     beats.append(beat(intro2, {"type": "map", "focus": main.a3, "highlight": [main.a3], "label": [main.a3]}, "Intro"))
     if facts_line:
-        beats.append(beat(f"Today, {name} " + " and ".join(facts_line) + ".", {"type": "map", "focus": main.a3, "highlight": [main.a3],
-                          "stats": [s for s in (("Population", mv.get("population")), ("Area km²", mv.get("area_km2"))) if s[1]]}, "Intro"))
+        beats.append(
+            beat(
+                f"Today, {name} " + " and ".join(facts_line) + ".",
+                {
+                    "type": "map",
+                    "focus": main.a3,
+                    "highlight": [main.a3],
+                    "stats": [s for s in (("Population", mv.get("population")), ("Area km²", mv.get("area_km2"))) if s[1]],
+                },
+                "Intro",
+            )
+        )
 
     # ------------------------------------------------ 2. LOCATION & NEIGHBOURS
     nb = [world.by_a3[a] for a in mv.get("neighbors", []) if a in world.by_a3][:7]
@@ -168,15 +245,41 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
         for n in nb:
             d = bearing_word(lon, lat, *n.label)
             parts.append(f"{display_name(n)} to the {d}")
-        txt = f"{Name} shares land borders with {len(nb) if len(nb) > 1 else 'one country'}{' countries' if len(nb) > 1 else ''}: {_join(parts)}." \
-            if len(nb) > 1 else f"{Name} shares a land border with just one country: {parts[0]}."
-        beats.append(beat(txt, {"type": "map", "focus": main.a3, "zoom_out": 1.9, "highlight": [main.a3],
-                                "sequence": [n.a3 for n in nb], "label": [main.a3]}, "Where in the world"))
+        txt = (
+            f"{Name} shares land borders with {len(nb) if len(nb) > 1 else 'one country'}{' countries' if len(nb) > 1 else ''}: {_join(parts)}."
+            if len(nb) > 1
+            else f"{Name} shares a land border with just one country: {parts[0]}."
+        )
+        beats.append(
+            beat(
+                txt,
+                {
+                    "type": "map",
+                    "focus": main.a3,
+                    "zoom_out": 1.9,
+                    "highlight": [main.a3],
+                    "sequence": [n.a3 for n in nb],
+                    "label": [main.a3],
+                },
+                "Where in the world",
+            )
+        )
     # coastline / seas from lead sentences mentioning sea/ocean
-    sea = take_sentences(lambda p: p.get("role") in ("country", "geography"), r"_lead|geograph|location|border", 1,
-                         kw=["sea", "ocean", "coast", "gulf", "border", "strait", main.short])
+    sea = take_sentences(
+        lambda p: p.get("role") in ("country", "geography"),
+        r"_lead|geograph|location|border",
+        1,
+        kw=["sea", "ocean", "coast", "gulf", "border", "strait", main.short],
+    )
     for s in sea:
-        beats.append(beat(s["text"], {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True}, "Where in the world", source=s["url"]))
+        beats.append(
+            beat(
+                s["text"],
+                {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True},
+                "Where in the world",
+                source=s["url"],
+            )
+        )
 
     # ------------------------------------------------ 3. SIZE
     if mv.get("area_km2"):
@@ -189,48 +292,85 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
                     cmp = f"larger than {_join(display_name(c) for c in combo)} combined"
             else:
                 cmp = f"a little smaller than {display_name(combo[0])}"
-            beats.append(beat(f"And it is big. At {spoken_number(mv['area_km2'], 'square kilometres')}, {name} is {cmp}.",
-                              {"type": "true_size", "country": main.a3, "compare": [c.a3 for c in combo]}, "How big is it?"))
+            beats.append(
+                beat(
+                    f"And it is big. At {spoken_number(mv['area_km2'], 'square kilometres')}, {name} is {cmp}.",
+                    {"type": "true_size", "country": main.a3, "compare": [c.a3 for c in combo]},
+                    "How big is it?",
+                )
+            )
             if mv.get("density"):
                 dens = mv["density"]
-                beats.append(beat(f"That works out to an average of {spoken_number(dens, approx=False)} people per square kilometre, "
-                                  f"but averages hide the real story: people are not spread evenly across the land.",
-                                  {"type": "stat", "focus": main.a3, "value": dens, "stat_label": "people per km² (average)", "decimals": 0}, "How big is it?"))
+                beats.append(
+                    beat(
+                        f"That works out to an average of {spoken_number(dens, approx=False)} people per square kilometre, "
+                        f"but averages hide the real story: people are not spread evenly across the land.",
+                        {"type": "stat", "focus": main.a3, "value": dens, "stat_label": "people per km² (average)", "decimals": 0},
+                        "How big is it?",
+                    )
+                )
 
     # ------------------------------------------------ 4. CITIES
     cities = world.cities_of(main, 6)
     cap = mv.get("capital")
     if cities:
         big = [c["name"] for c in sorted(cities, key=lambda c: -c["pop"])[:3]]
-        txt = (f"The capital is {cap}" + (f", and the largest cities include {_join(big)}." if big else ".")) if cap else \
-            f"Its largest cities include {_join(big)}."
+        txt = (
+            (f"The capital is {cap}" + (f", and the largest cities include {_join(big)}." if big else "."))
+            if cap
+            else f"Its largest cities include {_join(big)}."
+        )
         beats.append(beat(txt, {"type": "map", "focus": main.a3, "highlight": [main.a3], "cities": [c["name"] for c in cities]}, "Cities"))
 
     # ------------------------------------------------ 5. RIVERS / PHYSICAL GEOGRAPHY
     for rv in (mv.get("rivers") or [])[:1]:
         rs = take_sentences(lambda p: True, None, 2, kw=[rv, "river", "valley", "delta", "water"])
         txt = rs[0]["text"] if rs else f"The {rv} is the most important river flowing through {name}."
-        beats.append(beat(txt, {"type": "map", "focus": main.a3, "highlight": [main.a3], "river": rv}, "The land", source=rs[0]["url"] if rs else None))
+        beats.append(
+            beat(
+                txt, {"type": "map", "focus": main.a3, "highlight": [main.a3], "river": rv}, "The land", source=rs[0]["url"] if rs else None
+            )
+        )
         for s in rs[1:]:
             beats.append(beat(s["text"], {"type": "map", "focus": main.a3, "river": rv, "mentions": True}, "The land", source=s["url"]))
     if mv.get("highest_point"):
         hp = mv["highest_point"]
         h = f", rising to {spoken_number(mv['highest_point_m'], 'metres')}" if mv.get("highest_point_m") else ""
-        beats.append(beat(f"The highest point in the country is {hp}{h}.", {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True,
-                                                                         "callout": hp}, "The land"))
-    geo_kw = GEO_WORDS + research.get("features", []) + [w for w in re.findall(r"[A-Za-z]{5,}", topic) if w.lower() not in ("story", "nation", "shaped")]
-    geo = take_sentences(lambda p: p.get("role") in ("geography", "country", "feature", "search"), r"geograph|climate|landscape|terrain|_lead|desert|region|topograph", 6,
-                         kw=geo_kw, min_score=2)
+        beats.append(
+            beat(
+                f"The highest point in the country is {hp}{h}.",
+                {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True, "callout": hp},
+                "The land",
+            )
+        )
+    geo_kw = (
+        GEO_WORDS
+        + research.get("features", [])
+        + [w for w in re.findall(r"[A-Za-z]{5,}", topic) if w.lower() not in ("story", "nation", "shaped")]
+    )
+    geo = take_sentences(
+        lambda p: p.get("role") in ("geography", "country", "feature", "search"),
+        r"geograph|climate|landscape|terrain|_lead|desert|region|topograph",
+        6,
+        kw=geo_kw,
+        min_score=2,
+    )
     words_now = sum(len(b["text"].split()) for b in beats)
     for s in geo:
         if words_now > target_words * 0.62:
             break
-        beats.append(beat(s["text"], {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True}, "The land", source=s["url"]))
+        beats.append(
+            beat(s["text"], {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True}, "The land", source=s["url"])
+        )
         words_now += len(s["text"].split())
 
     # ------------------------------------------------ 6. HISTORY
-    hist = take_sentences(lambda p: p.get("role") in ("country", "search", "feature"), r"histor|ancient|empire|period|dynast|colonial|independence|modern", 8,
-                          kw=keywords + ["century", "empire", "kingdom", "independence", "founded", "BC", "dynasty"])
+    hist = take_sentences(
+        lambda p: p.get("role") in ("country", "search", "feature"),
+        r"histor|ancient|empire|period|dynast|colonial|independence|modern",
+        8,
+        kw=keywords + ["century", "empire", "kingdom", "independence", "founded", "BC", "dynasty"],
+    )
     hist = [h for h in hist if re.search(r"\b(1\d{3}|20\d{2}|\d{1,4}\s?BC|\d{1,2}(st|nd|rd|th) century)\b", h["text"])]
 
     def year_key(h):
@@ -242,6 +382,7 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
             return int(m.group(1)) * 100 - 50
         m = re.search(r"\b(1\d{3}|20\d{2})\b", h["text"])
         return int(m.group(1)) if m else 0
+
     hist.sort(key=year_key)
     for h in hist:
         if words_now > target_words * 0.86:
@@ -253,40 +394,66 @@ def write_script(topic, research, verified, world, target_seconds, rng_seed=7):
     comp = [main] + (others or nb[:4])
     comp = [c for c in comp if verified.get(c.a3, {}).get("population") or c.pop_est]
     if len(comp) >= 2:
+
         def popv(c):
             return verified.get(c.a3, {}).get("population") or c.pop_est
+
         ranked = sorted(comp, key=lambda c: -popv(c))
         pos = ranked.index(main) + 1
-        txt = (f"Compared with its neighbours, {name} is the most populous country in this group." if pos == 1 else
-               f"Among these countries, {name} ranks number {pos} by population.")
-        beats.append(beat(txt, {"type": "bars", "items": [[display_name(c), popv(c)] for c in ranked], "title": "Population",
-                                "focus": main.a3}, "In comparison"))
+        txt = (
+            f"Compared with its neighbours, {name} is the most populous country in this group."
+            if pos == 1
+            else f"Among these countries, {name} ranks number {pos} by population."
+        )
+        beats.append(
+            beat(
+                txt,
+                {"type": "bars", "items": [[display_name(c), popv(c)] for c in ranked], "title": "Population", "focus": main.a3},
+                "In comparison",
+            )
+        )
     if others:
         o = others[0]
         ov = verified.get(o.a3, {})
         if ov.get("area_km2") and mv.get("area_km2"):
             ratio = mv["area_km2"] / ov["area_km2"]
-            rel = f"about {ratio:.1f} times larger than" if ratio > 1.15 else (f"about {1/ratio:.1f} times smaller than" if ratio < 0.87 else "roughly the same size as")
-            beats.append(beat(f"By area, {name} is {rel} {display_name(o)}.", {"type": "map", "focus_multi": [main.a3, o.a3],
-                              "highlight": [main.a3, o.a3], "label": [main.a3, o.a3]}, "In comparison"))
+            rel = (
+                f"about {ratio:.1f} times larger than"
+                if ratio > 1.15
+                else (f"about {1 / ratio:.1f} times smaller than" if ratio < 0.87 else "roughly the same size as")
+            )
+            beats.append(
+                beat(
+                    f"By area, {name} is {rel} {display_name(o)}.",
+                    {"type": "map", "focus_multi": [main.a3, o.a3], "highlight": [main.a3, o.a3], "label": [main.a3, o.a3]},
+                    "In comparison",
+                )
+            )
 
     # ------------------------------------------------ 8. FILL to length with more sourced sentences
     extra = take_sentences(lambda p: True, None, 30, kw=geo_kw, min_score=2)
     for s in extra:
         if words_now >= target_words * 0.96:
             break
-        beats.insert(len(beats), beat(s["text"], {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True}, "More to explore", source=s["url"]))
+        beats.insert(
+            len(beats),
+            beat(
+                s["text"], {"type": "map", "focus": main.a3, "highlight": [main.a3], "mentions": True}, "More to explore", source=s["url"]
+            ),
+        )
         words_now += len(s["text"].split())
 
     # ------------------------------------------------ 9. OUTRO
-    closing = (f"From its borders to its rivers, the geography of {name} explains much of its story. "
-               f"Maps are more than lines; they are the stage on which history is written.")
+    closing = (
+        f"From its borders to its rivers, the geography of {name} explains much of its story. "
+        f"Maps are more than lines; they are the stage on which history is written."
+    )
     beats.append(beat(closing, {"type": "map", "focus": main.a3, "zoom_out": 3.0, "highlight": [main.a3]}, "Outro"))
     beats.append(beat("Thanks for watching. Subscribe for more stories about our world.", {"type": "outro", "target": [lon, lat]}, "Outro"))
     _merge_short_beats(beats)
     for i, b in enumerate(beats):
         b["id"] = i
-    log.info("Script: %d beats, %d words (target %d)", len(beats), sum(len(b['text'].split()) for b in beats), target_words)
+    log.info("Script: %d beats, %d words (target %d)", len(beats), sum(len(b["text"].split()) for b in beats), target_words)
     return {"title": topic, "main": main.a3, "others": [o.a3 for o in others], "beats": beats}
 
 
@@ -330,20 +497,27 @@ def ollama_available(model=None):
 
 def polish_with_ollama(script, model):
     """Rewrite each beat for flow. Rejects any rewrite that adds numbers or capitalised names."""
+
     def tokens(s):
         return set(re.findall(r"\d[\d,.]*", s)), set(re.findall(r"\b[A-Z][a-z]{2,}\b", s))
+
     changed = 0
     for b in script["beats"]:
         if b["visual"]["type"] in ("outro",) or len(b["text"].split()) < 8:
             continue
-        prompt = ("Rewrite this documentary narration line so it sounds natural when read aloud by a calm narrator. "
-                  "Keep every fact, number and name exactly. Do not add any new facts. One or two sentences. "
-                  "Reply with the rewritten text only.\n\nLine: " + b["text"])
+        prompt = (
+            "Rewrite this documentary narration line so it sounds natural when read aloud by a calm narrator. "
+            "Keep every fact, number and name exactly. Do not add any new facts. One or two sentences. "
+            "Reply with the rewritten text only.\n\nLine: " + b["text"]
+        )
         try:
-            req = urllib.request.Request("http://127.0.0.1:11434/api/generate",
-                                         data=json.dumps({"model": model, "prompt": prompt, "stream": False,
-                                                          "options": {"temperature": 0.3, "num_ctx": 1024}}).encode(),
-                                         headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(
+                "http://127.0.0.1:11434/api/generate",
+                data=json.dumps(
+                    {"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0.3, "num_ctx": 1024}}
+                ).encode(),
+                headers={"Content-Type": "application/json"},
+            )
             with urllib.request.urlopen(req, timeout=60) as r:
                 out = json.loads(r.read().decode()).get("response", "").strip().strip('"')
         except Exception as e:
@@ -351,7 +525,12 @@ def polish_with_ollama(script, model):
             return script
         n0, c0 = tokens(b["text"])
         n1, c1 = tokens(out)
-        if out and n1 <= n0 and c1 <= c0 | {"The", "This", "Its", "In", "From", "Today", "Here", "And"} and 0.6 < len(out) / len(b["text"]) < 1.6:
+        if (
+            out
+            and n1 <= n0
+            and c1 <= c0 | {"The", "This", "Its", "In", "From", "Today", "Here", "And"}
+            and 0.6 < len(out) / len(b["text"]) < 1.6
+        ):
             b["text_original"] = b["text"]
             b["text"] = out
             changed += 1

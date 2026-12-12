@@ -4,26 +4,36 @@ Factual scripts are EXTRACTIVE: every factual sentence is taken (cleaned) from a
 language, so nothing is invented. The only words the app adds itself are neutral connectors (a closing
 question, a call to action, a fiction label) - never facts, numbers, quotes or sources.
 """
+
 import re
 
 from .research_multi import candidate_sentences, split_sentences_ml, relevance
 
-WPS = {"en": 2.55, "fr": 2.45, "ar": 1.95}          # spoken words per second (Piper, documentary pace)
+WPS = {"en": 2.55, "fr": 2.45, "ar": 1.95}  # spoken words per second (Piper, documentary pace)
 
 TXT = {
-    "cta": {"en": "Follow for more stories like this.", "fr": "Abonne-toi pour d'autres histoires comme celle-ci.",
-            "ar": "تابعنا لمزيد من القصص المشابهة."},
+    "cta": {
+        "en": "Follow for more stories like this.",
+        "fr": "Abonne-toi pour d'autres histoires comme celle-ci.",
+        "ar": "تابعنا لمزيد من القصص المشابهة.",
+    },
     "question": {"en": "What do you think really happened?", "fr": "Et vous, qu'en pensez-vous ?", "ar": "وأنت، ما رأيك؟"},
     "fiction": {"en": "FICTION", "fr": "FICTION", "ar": "قصة خيالية"},
     "fiction_line": {"en": "This is a work of fiction.", "fr": "Ceci est une histoire de fiction.", "ar": "هذه قصة من وحي الخيال."},
 }
-_INTRIGUE = re.compile(r"\b(first|only|largest|biggest|oldest|longest|deepest|highest|mysterious|never|secret|disappeared|"
-                       r"premier|première|seul|seule|plus grand|plus vieux|plus ancien|plus long|mystérieu|jamais|secret|disparu|"
-                       r"أول|الوحيد|أكبر|أقدم|أطول|أعمق|أعلى|غامض|لم يُ|سر|اختفى|اختفت)", re.I)
+_INTRIGUE = re.compile(
+    r"\b(first|only|largest|biggest|oldest|longest|deepest|highest|mysterious|never|secret|disappeared|"
+    r"premier|première|seul|seule|plus grand|plus vieux|plus ancien|plus long|mystérieu|jamais|secret|disparu|"
+    r"أول|الوحيد|أكبر|أقدم|أطول|أعمق|أعلى|غامض|لم يُ|سر|اختفى|اختفت)",
+    re.I,
+)
 
 
-_PRONOUN = re.compile(r"^(it|its|this|these|they|he|she|his|her|their|there|il|elle|ils|elles|ce|cette|ces|celui|celle|son|sa|ses|leur|"
-                      r"هو|هي|هم|هذا|هذه|ذلك|تلك|كما|وقد|لكن)\b", re.I)
+_PRONOUN = re.compile(
+    r"^(it|its|this|these|they|he|she|his|her|their|there|il|elle|ils|elles|ce|cette|ces|celui|celle|son|sa|ses|leur|"
+    r"هو|هي|هم|هذا|هذه|ذلك|تلك|كما|وقد|لكن)\b",
+    re.I,
+)
 
 
 def _similar(a, b):
@@ -40,24 +50,25 @@ def from_research(res, analysis, duration, shorts=True):
     lang, kws = analysis["lang"], analysis["keywords"]
     pages = [p for p in res["pages"] if p["lang"] == lang]
     if not pages:
-        return None                                                   # caller decides (translate / other language / own script)
+        return None  # caller decides (translate / other language / own script)
     pages.sort(key=lambda p: -(relevance(p["title"], kws) * 3 + relevance(p["lead"][:600], kws)))
     budget = budget_words(duration, lang)
     end_line = TXT["question" if analysis["category"] == "mystery" else "cta"][lang]
     budget -= len(end_line.split())
     main = pages[0]
-    lead = [s for s in (candidate_sentences({**main, "sections": {"_lead": main["lead"]}}, kws, lang, 12)) ]
+    lead = [s for s in (candidate_sentences({**main, "sections": {"_lead": main["lead"]}}, kws, lang, 12))]
     lead.sort(key=lambda c: main["lead"].find(c["text"][:30]))
     # rarer topic words matter more ("Nile" beats "Egypt" in an Egypt article): inverse-frequency weights
     import math
     from .research_multi import _norm
+
     alltext = _norm(" ".join(" ".join(p["sections"].values()) for p in pages))
-    weights = {k: 1.0 / math.log(2 + alltext.count(_norm(k)[:max(4, int(len(k) * 0.8))] if len(k) > 5 else _norm(k)) / 20.0) for k in kws}
-    top_kw = max(weights, key=weights.get) if weights else None
+    weights = {k: 1.0 / math.log(2 + alltext.count(_norm(k)[: max(4, int(len(k) * 0.8))] if len(k) > 5 else _norm(k)) / 20.0) for k in kws}
 
     def wscore(text):
         t = _norm(text)
-        return sum(w for k, w in weights.items() if (_norm(k)[:max(4, int(len(k) * 0.8))] if len(k) > 5 else _norm(k)) in t)
+        return sum(w for k, w in weights.items() if (_norm(k)[: max(4, int(len(k) * 0.8))] if len(k) > 5 else _norm(k)) in t)
+
     # sentences must mention the topic (or the page subject)
     pool = []
     for rank, p in enumerate(pages):
@@ -65,15 +76,22 @@ def from_research(res, analysis, duration, shorts=True):
         for c in candidate_sentences(p, kws, lang, 50):
             r = relevance(c["text"], kws + subj)
             if r == 0 and c["section"] != "_lead":
-                continue                                   # off-topic sentence (e.g. sport in a geography page)
+                continue  # off-topic sentence (e.g. sport in a geography page)
             c["score"] += r + 2.0 * wscore(c["text"]) - 0.6 * rank
             pool.append(c)
     pool.sort(key=lambda c: -c["score"])
-    hook_cands = [c for c in pool[:15] + lead[:4] if not _PRONOUN.search(c["text"])]   # a hook must stand on its own
-    hook_cands.sort(key=lambda c: (-(1 if _INTRIGUE.search(c["text"]) else 0), len(c["text"].split()) > 24,
-                                   -relevance(" ".join(c["text"].split()[:8]), kws), -c["score"]))
-    pool = [c for c in pool if not (_PRONOUN.search(c["text"]) and c["section"] != "_lead")] + \
-           [c for c in pool if _PRONOUN.search(c["text"]) and c["section"] == "_lead"]
+    hook_cands = [c for c in pool[:15] + lead[:4] if not _PRONOUN.search(c["text"])]  # a hook must stand on its own
+    hook_cands.sort(
+        key=lambda c: (
+            -(1 if _INTRIGUE.search(c["text"]) else 0),
+            len(c["text"].split()) > 24,
+            -relevance(" ".join(c["text"].split()[:8]), kws),
+            -c["score"],
+        )
+    )
+    pool = [c for c in pool if not (_PRONOUN.search(c["text"]) and c["section"] != "_lead")] + [
+        c for c in pool if _PRONOUN.search(c["text"]) and c["section"] == "_lead"
+    ]
     chosen = []
 
     def take(c, role):
@@ -81,6 +99,7 @@ def from_research(res, analysis, duration, shorts=True):
             return False
         chosen.append({"text": c["text"], "source": c["page"], "url": c["url"], "role": role})
         return True
+
     used = 0
     if hook_cands:
         take(hook_cands[0], "hook")
@@ -136,8 +155,14 @@ def fit_to_duration(script, duration):
 
 
 def script_markdown(script, analysis, title):
-    L = ["# " + title, "", f"- Language: {analysis['lang']}  ", f"- Category: {analysis['category']}  ",
-         f"- Mode: {script['mode']}" + ("  \n- **FICTION** (clearly labelled in the video)" if script.get("fiction") else ""), ""]
+    L = [
+        "# " + title,
+        "",
+        f"- Language: {analysis['lang']}  ",
+        f"- Category: {analysis['category']}  ",
+        f"- Mode: {script['mode']}" + ("  \n- **FICTION** (clearly labelled in the video)" if script.get("fiction") else ""),
+        "",
+    ]
     for i, l in enumerate(script["lines"], 1):
         src = f"  \n  <sub>source: [{l['source']}]({l['url']})</sub>" if l.get("url") else ""
         L.append(f"{i}. ({l['role']}) {l['text']}{src}")

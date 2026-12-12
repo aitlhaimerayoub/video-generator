@@ -6,6 +6,7 @@ Rules
   * Single-source claims are allowed only when the Wikipedia text independently mentions them.
   * Narrative sentences whose numbers contradict verified figures are removed.
 """
+
 import re
 
 from .util import log
@@ -24,7 +25,7 @@ def _norm(s):
 
 class FactSheet:
     def __init__(self):
-        self.items = []   # {claim, value, sources, status, note}
+        self.items = []  # {claim, value, sources, status, note}
 
     def add(self, claim, value, sources, status, note=""):
         self.items.append({"claim": claim, "value": value, "sources": sources, "status": status, "note": note})
@@ -50,7 +51,15 @@ def verify(research, world):
 
         # ---- population
         p_wd, p_wb, p_ne = wd.get("population"), wb.get("population"), f.get("ne_pop_est")
-        cands = [(x, n) for x, n in ((p_wb, f"World Bank {wb.get('population_year')}"), (p_wd, f"Wikidata {wd.get('population_year')}"), (p_ne, "Natural Earth")) if x]
+        cands = [
+            (x, n)
+            for x, n in (
+                (p_wb, f"World Bank {wb.get('population_year')}"),
+                (p_wd, f"Wikidata {wd.get('population_year')}"),
+                (p_ne, "Natural Earth"),
+            )
+            if x
+        ]
         if cands:
             agreeing = [(x, n) for x, n in cands if sum(_agree(x, y, TOL_POP) for y, _ in cands) >= 2]
             if agreeing:
@@ -58,20 +67,32 @@ def verify(research, world):
                 v["population"] = sheet.add(f"Population of {c.name}", val, [n for _, n in agreeing], "verified")
             else:
                 val, src = cands[0]
-                v["population"] = sheet.add(f"Population of {c.name}", val, [n for _, n in cands], "hedged",
-                                            "sources disagree by more than 10%; narration says 'roughly'")
+                v["population"] = sheet.add(
+                    f"Population of {c.name}",
+                    val,
+                    [n for _, n in cands],
+                    "hedged",
+                    "sources disagree by more than 10%; narration says 'roughly'",
+                )
                 v["population_hedged"] = True
 
         # ---- area
         a_wd, a_wb, a_ne = wd.get("area_km2"), wb.get("area_km2"), f.get("ne_area_km2")
-        cands = [(x, n) for x, n in ((a_wd, "Wikidata"), (a_wb, f"World Bank {wb.get('area_year')}"), (a_ne, "Natural Earth geometry")) if x]
+        cands = [
+            (x, n) for x, n in ((a_wd, "Wikidata"), (a_wb, f"World Bank {wb.get('area_year')}"), (a_ne, "Natural Earth geometry")) if x
+        ]
         if cands:
             agreeing = [(x, n) for x, n in cands if sum(_agree(x, y, TOL_AREA) for y, _ in cands) >= 2]
             if agreeing:
                 v["area_km2"] = sheet.add(f"Area of {c.name}", agreeing[0][0], [n for _, n in agreeing], "verified")
             else:
-                v["area_km2"] = sheet.add(f"Area of {c.name}", cands[0][0], [n for _, n in cands], "hedged",
-                                          "sources disagree (often disputed territory or water areas)")
+                v["area_km2"] = sheet.add(
+                    f"Area of {c.name}",
+                    cands[0][0],
+                    [n for _, n in cands],
+                    "hedged",
+                    "sources disagree (often disputed territory or water areas)",
+                )
                 v["area_hedged"] = True
 
         # ---- capital
@@ -95,13 +116,21 @@ def verify(research, world):
                 conf.append(n)
         if conf:
             v["neighbors"] = [n.a3 for n in conf]
-            sheet.add(f"Land neighbours of {c.name}", ", ".join(n.name for n in conf),
-                      ["Natural Earth geometry", "Wikidata P47"] if wd_n else ["Natural Earth geometry"],
-                      "verified" if wd_n else "consistent")
+            sheet.add(
+                f"Land neighbours of {c.name}",
+                ", ".join(n.name for n in conf),
+                ["Natural Earth geometry", "Wikidata P47"] if wd_n else ["Natural Earth geometry"],
+                "verified" if wd_n else "consistent",
+            )
         dropped = [n.name for n in geo_n if n not in conf]
         if dropped:
-            sheet.add(f"Possible neighbours of {c.name}", ", ".join(dropped), ["Natural Earth geometry"], "not used",
-                      "not listed as a border by Wikidata")
+            sheet.add(
+                f"Possible neighbours of {c.name}",
+                ", ".join(dropped),
+                ["Natural Earth geometry"],
+                "not used",
+                "not listed as a border by Wikidata",
+            )
 
         # ---- highest point (Wikidata, corroborated by text)
         hp = wd.get("highest_point")
@@ -113,7 +142,9 @@ def verify(research, world):
         if langs:
             corr = [l for l in langs if _norm(l.split()[0]) in _norm(alltext)]
             if corr:
-                v["languages"] = sheet.add(f"Official languages of {c.name}", corr, ["Wikidata", "Wikipedia text"], "single-source-corroborated")
+                v["languages"] = sheet.add(
+                    f"Official languages of {c.name}", corr, ["Wikidata", "Wikipedia text"], "single-source-corroborated"
+                )
         if wd.get("currency"):
             cur = [x for x in wd["currency"] if _norm(x) in _norm(alltext)]
             if cur:
@@ -132,9 +163,16 @@ def verify(research, world):
             v["rivers"] = [r["name"] for r in rv[:3]]
             sheet.add(f"Major rivers in {c.name}", ", ".join(v["rivers"]), ["Natural Earth geometry", "Wikipedia text"], "verified")
         elif geo_rivers:
-            sheet.add(f"Rivers in {c.name}", ", ".join(r["name"] for r in geo_rivers[:3]), ["Natural Earth geometry"], "not used",
-                      "not mentioned in the researched articles")
-            log.info("Rivers found in geometry for %s but not mentioned in sources: %s", c.name, ", ".join(r["name"] for r in geo_rivers[:3]))
+            sheet.add(
+                f"Rivers in {c.name}",
+                ", ".join(r["name"] for r in geo_rivers[:3]),
+                ["Natural Earth geometry"],
+                "not used",
+                "not mentioned in the researched articles",
+            )
+            log.info(
+                "Rivers found in geometry for %s but not mentioned in sources: %s", c.name, ", ".join(r["name"] for r in geo_rivers[:3])
+            )
         else:
             log.info("No river geometry found for %s - river section skipped", c.name)
         if v.get("population") and v.get("area_km2"):
@@ -157,8 +195,10 @@ def check_sentence(sentence, verified):
         mult = {"million": 1e6, "billion": 1e9}.get(m.group(2) or "", 1)
         nums.append((x * mult, m.start()))
     for v in verified.values():
-        for key, words, tol in (("population", ("people", "inhabitants", "population", "residents"), 0.2),
-                                ("area_km2", ("square kilomet", "km", "area"), 0.15)):
+        for key, words, tol in (
+            ("population", ("people", "inhabitants", "population", "residents"), 0.2),
+            ("area_km2", ("square kilomet", "km", "area"), 0.15),
+        ):
             ref = v.get(key)
             if not ref:
                 continue

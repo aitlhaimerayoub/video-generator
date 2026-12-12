@@ -1,4 +1,5 @@
 """Shared helpers: logging, cached HTTP, number words, text cleanup."""
+
 import hashlib
 import json
 import logging
@@ -116,19 +117,19 @@ def short_number(x):
     """For on-screen numbers: 1.01M, 112.7M, 3,500."""
     x = float(x)
     if x >= 1e9:
-        return f"{x/1e9:.2f}B".replace(".00B", "B")
+        return f"{x / 1e9:.2f}B".replace(".00B", "B")
     if x >= 1e7:
-        return f"{x/1e6:.1f}M".replace(".0M", "M")
+        return f"{x / 1e6:.1f}M".replace(".0M", "M")
     if x >= 1e6:
-        return (f"{x/1e6:.2f}".rstrip("0").rstrip(".")) + "M"
+        return (f"{x / 1e6:.2f}".rstrip("0").rstrip(".")) + "M"
     if x >= 1e4:
-        return f"{x/1e3:.0f}K"
+        return f"{x / 1e3:.0f}K"
     return f"{x:,.0f}"
 
 
 def clean_wiki_sentence(s):
-    s = re.sub(r"\[[^\]]*\]", "", s)                  # [1], [citation needed]
-    s = re.sub(r"\s*\([^()]*\)", "", s)               # (parentheticals: pronunciations, conversions)
+    s = re.sub(r"\[[^\]]*\]", "", s)  # [1], [citation needed]
+    s = re.sub(r"\s*\([^()]*\)", "", s)  # (parentheticals: pronunciations, conversions)
     s = re.sub(r"\s*\([^()]*\)", "", s)
     s = s.replace("km2", "square kilometres").replace("km²", "square kilometres")
     s = re.sub(r"\bc\.\s*(\d)", r"around \1", s)
@@ -158,7 +159,7 @@ def ease_out_cubic(t):
 
 def ease_in_out_cubic(t):
     t = max(0.0, min(1.0, t))
-    return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
+    return 4 * t**3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
 
 
 def lerp(a, b, t):
@@ -176,7 +177,9 @@ def haversine_km(lon1, lat1, lon2, lat2):
 def bearing_word(lon1, lat1, lon2, lat2):
     """Compass direction from point 1 to point 2."""
     y = math.sin(math.radians(lon2 - lon1)) * math.cos(math.radians(lat2))
-    x = math.cos(math.radians(lat1)) * math.sin(math.radians(lat2)) - math.sin(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.cos(math.radians(lon2 - lon1))
+    x = math.cos(math.radians(lat1)) * math.sin(math.radians(lat2)) - math.sin(math.radians(lat1)) * math.cos(
+        math.radians(lat2)
+    ) * math.cos(math.radians(lon2 - lon1))
     b = (math.degrees(math.atan2(y, x)) + 360) % 360
     words = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
     return words[int((b + 22.5) // 45) % 8]

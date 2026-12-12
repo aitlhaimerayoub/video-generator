@@ -1,8 +1,7 @@
 """Natural Earth data loading, geometry utilities, projection and country lookup."""
+
 import json
-import math
 import re
-from functools import lru_cache
 
 import numpy as np
 
@@ -10,34 +9,94 @@ from . import config
 from .util import log, download_file
 
 NE_BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
-CORE_LAYERS = ["ne_110m_admin_0_countries", "ne_50m_admin_0_countries", "ne_50m_populated_places_simple",
-               "ne_50m_rivers_lake_centerlines", "ne_50m_lakes"]
+CORE_LAYERS = [
+    "ne_110m_admin_0_countries",
+    "ne_50m_admin_0_countries",
+    "ne_50m_populated_places_simple",
+    "ne_50m_rivers_lake_centerlines",
+    "ne_50m_lakes",
+]
 
 ALIASES = {
-    "usa": "United States of America", "us": "United States of America", "united states": "United States of America",
-    "america": "United States of America", "uk": "United Kingdom", "britain": "United Kingdom",
-    "great britain": "United Kingdom", "england": "United Kingdom", "russia": "Russia", "ussr": "Russia",
-    "ivory coast": "Ivory Coast", "cote d'ivoire": "Ivory Coast", "czech republic": "Czechia", "czechia": "Czechia",
-    "holland": "Netherlands", "burma": "Myanmar", "persia": "Iran", "south korea": "South Korea",
-    "north korea": "North Korea", "drc": "Democratic Republic of the Congo", "dr congo": "Democratic Republic of the Congo",
-    "congo": "Republic of the Congo", "uae": "United Arab Emirates", "emirates": "United Arab Emirates",
-    "vatican": "Vatican", "east timor": "East Timor", "swaziland": "eSwatini", "eswatini": "eSwatini",
-    "macedonia": "North Macedonia", "turkiye": "Turkey", "türkiye": "Turkey", "cape verde": "Cabo Verde",
-    "western sahara": "Western Sahara", "palestine": "Palestine", "taiwan": "Taiwan", "greenland": "Greenland",
+    "usa": "United States of America",
+    "us": "United States of America",
+    "united states": "United States of America",
+    "america": "United States of America",
+    "uk": "United Kingdom",
+    "britain": "United Kingdom",
+    "great britain": "United Kingdom",
+    "england": "United Kingdom",
+    "russia": "Russia",
+    "ussr": "Russia",
+    "ivory coast": "Ivory Coast",
+    "cote d'ivoire": "Ivory Coast",
+    "czech republic": "Czechia",
+    "czechia": "Czechia",
+    "holland": "Netherlands",
+    "burma": "Myanmar",
+    "persia": "Iran",
+    "south korea": "South Korea",
+    "north korea": "North Korea",
+    "drc": "Democratic Republic of the Congo",
+    "dr congo": "Democratic Republic of the Congo",
+    "congo": "Republic of the Congo",
+    "uae": "United Arab Emirates",
+    "emirates": "United Arab Emirates",
+    "vatican": "Vatican",
+    "east timor": "East Timor",
+    "swaziland": "eSwatini",
+    "eswatini": "eSwatini",
+    "macedonia": "North Macedonia",
+    "turkiye": "Turkey",
+    "türkiye": "Turkey",
+    "cape verde": "Cabo Verde",
+    "western sahara": "Western Sahara",
+    "palestine": "Palestine",
+    "taiwan": "Taiwan",
+    "greenland": "Greenland",
 }
 
 # Major physical features that are not countries (lon, lat, zoom hint in degrees of view width)
 FEATURES = {
-    "sahara": (10.0, 23.0, 55), "nile": (31.2, 23.0, 30), "amazon": (-60.0, -3.5, 40), "himalaya": (84.0, 28.5, 30),
-    "himalayas": (84.0, 28.5, 30), "alps": (10.0, 46.3, 14), "andes": (-68.0, -20.0, 50), "rockies": (-110.0, 45.0, 35),
-    "mediterranean": (16.0, 37.0, 45), "caspian": (51.0, 41.5, 18), "black sea": (34.0, 43.0, 18), "red sea": (38.0, 20.5, 22),
-    "suez": (32.35, 30.6, 8), "panama canal": (-79.7, 9.1, 6), "strait of gibraltar": (-5.6, 35.95, 5),
-    "gibraltar": (-5.35, 36.14, 5), "bosphorus": (29.05, 41.1, 4), "atlas": (-5.0, 31.5, 16), "atlas mountains": (-5.0, 31.5, 16),
-    "congo river": (20.0, -1.0, 30), "mississippi": (-90.5, 35.0, 30), "yangtze": (110.0, 30.5, 30), "ganges": (85.0, 25.5, 22),
-    "danube": (20.0, 45.5, 25), "siberia": (105.0, 62.0, 70), "arctic": (0.0, 80.0, 120), "antarctica": (0.0, -80.0, 120),
-    "sahel": (5.0, 14.0, 60), "silk road": (70.0, 40.0, 90), "persian gulf": (51.0, 27.0, 14), "horn of africa": (45.0, 8.0, 25),
-    "balkans": (21.0, 42.5, 16), "caucasus": (44.0, 42.5, 14), "scandinavia": (15.0, 63.0, 35), "middle east": (45.0, 29.0, 45),
-    "the nile": (31.2, 23.0, 30), "nile delta": (31.0, 30.8, 6), "everest": (86.92, 27.99, 6), "great rift valley": (36.0, 0.0, 40),
+    "sahara": (10.0, 23.0, 55),
+    "nile": (31.2, 23.0, 30),
+    "amazon": (-60.0, -3.5, 40),
+    "himalaya": (84.0, 28.5, 30),
+    "himalayas": (84.0, 28.5, 30),
+    "alps": (10.0, 46.3, 14),
+    "andes": (-68.0, -20.0, 50),
+    "rockies": (-110.0, 45.0, 35),
+    "mediterranean": (16.0, 37.0, 45),
+    "caspian": (51.0, 41.5, 18),
+    "black sea": (34.0, 43.0, 18),
+    "red sea": (38.0, 20.5, 22),
+    "suez": (32.35, 30.6, 8),
+    "panama canal": (-79.7, 9.1, 6),
+    "strait of gibraltar": (-5.6, 35.95, 5),
+    "gibraltar": (-5.35, 36.14, 5),
+    "bosphorus": (29.05, 41.1, 4),
+    "atlas": (-5.0, 31.5, 16),
+    "atlas mountains": (-5.0, 31.5, 16),
+    "congo river": (20.0, -1.0, 30),
+    "mississippi": (-90.5, 35.0, 30),
+    "yangtze": (110.0, 30.5, 30),
+    "ganges": (85.0, 25.5, 22),
+    "danube": (20.0, 45.5, 25),
+    "siberia": (105.0, 62.0, 70),
+    "arctic": (0.0, 80.0, 120),
+    "antarctica": (0.0, -80.0, 120),
+    "sahel": (5.0, 14.0, 60),
+    "silk road": (70.0, 40.0, 90),
+    "persian gulf": (51.0, 27.0, 14),
+    "horn of africa": (45.0, 8.0, 25),
+    "balkans": (21.0, 42.5, 16),
+    "caucasus": (44.0, 42.5, 14),
+    "scandinavia": (15.0, 63.0, 35),
+    "middle east": (45.0, 29.0, 45),
+    "the nile": (31.2, 23.0, 30),
+    "nile delta": (31.0, 30.8, 6),
+    "everest": (86.92, 27.99, 6),
+    "great rift valley": (36.0, 0.0, 40),
 }
 
 
@@ -96,8 +155,23 @@ def ring_area_km2(ring):
 
 
 class Country:
-    __slots__ = ("name", "short", "iso3", "a3", "continent", "subregion", "label", "pop_est", "polys", "bbox",
-                 "area_km2", "names", "wikidata", "formal", "main_poly")
+    __slots__ = (
+        "name",
+        "short",
+        "iso3",
+        "a3",
+        "continent",
+        "subregion",
+        "label",
+        "pop_est",
+        "polys",
+        "bbox",
+        "area_km2",
+        "names",
+        "wikidata",
+        "formal",
+        "main_poly",
+    )
 
     def __init__(self, props, geom):
         p = {k.upper(): v for k, v in props.items()}
@@ -121,8 +195,17 @@ class Country:
         else:
             self.label = tuple(allpts.mean(axis=0))
         self.bbox = (float(allpts[:, 0].min()), float(allpts[:, 1].min()), float(allpts[:, 0].max()), float(allpts[:, 1].max()))
-        names = {self.name, self.short, p.get("NAME_LONG"), p.get("NAME_EN"), p.get("NAME_SORT"), p.get("BRK_NAME"),
-                 p.get("GEOUNIT"), p.get("SOVEREIGNT") if p.get("SOVEREIGNT") == self.name else None, p.get("FORMAL_EN")}
+        names = {
+            self.name,
+            self.short,
+            p.get("NAME_LONG"),
+            p.get("NAME_EN"),
+            p.get("NAME_SORT"),
+            p.get("BRK_NAME"),
+            p.get("GEOUNIT"),
+            p.get("SOVEREIGNT") if p.get("SOVEREIGNT") == self.name else None,
+            p.get("FORMAL_EN"),
+        }
         alt = p.get("NAME_ALT")
         if alt:
             names.update(a.strip() for a in str(alt).split("|"))
@@ -154,7 +237,9 @@ class World:
         log.info("Loading Natural Earth countries (%s)", self.detail)
         self.countries = [Country(f["properties"], f["geometry"]) for f in _load(f"ne_{self.detail}_admin_0_countries")["features"]]
         self.countries = [c for c in self.countries if c.polys]
-        self.coarse = {c.a3: c for c in (Country(f["properties"], f["geometry"]) for f in _load("ne_110m_admin_0_countries")["features"]) if c.polys}
+        self.coarse = {
+            c.a3: c for c in (Country(f["properties"], f["geometry"]) for f in _load("ne_110m_admin_0_countries")["features"]) if c.polys
+        }
         self.by_a3 = {c.a3: c for c in self.countries}
         self._name_index = {}
         for c in self.countries:
@@ -163,12 +248,18 @@ class World:
         self.cities = []
         for f in _load("ne_50m_populated_places_simple")["features"]:
             p = {k.lower(): v for k, v in f["properties"].items()}
-            self.cities.append({
-                "name": p.get("nameascii") or p.get("name"), "country": p.get("adm0name"), "a3": p.get("adm0_a3"),
-                "lon": float(p.get("longitude") or f["geometry"]["coordinates"][0]),
-                "lat": float(p.get("latitude") or f["geometry"]["coordinates"][1]),
-                "pop": float(p.get("pop_max") or 0), "capital": "capital" in str(p.get("featurecla", "")).lower() and "admin-0" in str(p.get("featurecla", "")).lower(),
-                "rank": int(p.get("scalerank") or 10)})
+            self.cities.append(
+                {
+                    "name": p.get("nameascii") or p.get("name"),
+                    "country": p.get("adm0name"),
+                    "a3": p.get("adm0_a3"),
+                    "lon": float(p.get("longitude") or f["geometry"]["coordinates"][0]),
+                    "lat": float(p.get("latitude") or f["geometry"]["coordinates"][1]),
+                    "pop": float(p.get("pop_max") or 0),
+                    "capital": "capital" in str(p.get("featurecla", "")).lower() and "admin-0" in str(p.get("featurecla", "")).lower(),
+                    "rank": int(p.get("scalerank") or 10),
+                }
+            )
         self.rivers = []
         skipped = []
         for f in _load("ne_50m_rivers_lake_centerlines")["features"]:
@@ -262,7 +353,11 @@ class World:
         res = [r for r in res if r["length_km"] >= min_len_km]
         res.sort(key=lambda r: -r["length_km"])
         if res:
-            log.info("Rivers through %s (Natural Earth): %s", country.name, ", ".join(f"{r['name']} ({r['length_km']:.0f} km in data)" for r in res[:5]))
+            log.info(
+                "Rivers through %s (Natural Earth): %s",
+                country.name,
+                ", ".join(f"{r['name']} ({r['length_km']:.0f} km in data)" for r in res[:5]),
+            )
         else:
             log.info("No matching river geometry found for %s in Natural Earth (rank <= 6, >= %d km)", country.name, min_len_km)
         return res
@@ -296,8 +391,8 @@ class World:
         res = {c.a3: [] for c in self.countries}
         cl = self.countries
         for i, a in enumerate(cl):
-            for b in cl[i + 1:]:
-                if (a.bbox[0] > b.bbox[2] + 0.2 or b.bbox[0] > a.bbox[2] + 0.2 or a.bbox[1] > b.bbox[3] + 0.2 or b.bbox[1] > a.bbox[3] + 0.2):
+            for b in cl[i + 1 :]:
+                if a.bbox[0] > b.bbox[2] + 0.2 or b.bbox[0] > a.bbox[2] + 0.2 or a.bbox[1] > b.bbox[3] + 0.2 or b.bbox[1] > a.bbox[3] + 0.2:
                     continue
                 shared = len(cells[a.a3] & cells[b.a3])
                 if shared >= 6:
@@ -336,8 +431,10 @@ def _densify(ring, step):
 
 
 def _seg_km(line):
-    lon = np.radians(line[:, 0]); lat = np.radians(line[:, 1])
-    dlat = np.diff(lat); dlon = np.diff(lon)
+    lon = np.radians(line[:, 0])
+    lat = np.radians(line[:, 1])
+    dlat = np.diff(lat)
+    dlon = np.diff(lon)
     a = np.sin(dlat / 2) ** 2 + np.cos(lat[:-1]) * np.cos(lat[1:]) * np.sin(dlon / 2) ** 2
     return 2 * 6371 * np.arcsin(np.sqrt(np.clip(a, 0, 1)))
 
@@ -386,7 +483,7 @@ def bbox_to_view(bbox, aspect, pad=0.25):
     x1, y0 = merc(bbox[2], bbox[3])
     w, h = float(x1 - x0), float(y1 - y0)
     w = max(w, h * aspect)
-    w *= (1 + 2 * pad)
+    w *= 1 + 2 * pad
     w = min(max(w, 0.004), 1.6)
     return float((x0 + x1) / 2), float((y0 + y1) / 2), w
 

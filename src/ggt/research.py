@@ -6,28 +6,44 @@ Sources used (all free, no API key):
   * World Bank Open Data API               - independent population / surface-area figures  (CC BY 4.0)
   * Natural Earth                          - geometry, neighbours, cities, rivers  (public domain)
 """
+
 import re
 
 from .util import http_get, log, clean_wiki_sentence, split_sentences, OfflineError
 
 WP_API = "https://en.wikipedia.org/w/api.php"
 # article types that make poor narration sources for a geography explainer
-SKIP_TITLES = re.compile(r"controvers|\blist of\b|in popular culture|disambiguation|\(film\)|\(album\)|\(song\)|\(novel\)|\(band\)|video game|\bTV series\b|conspiracy", re.I)
+SKIP_TITLES = re.compile(
+    r"controvers|\blist of\b|in popular culture|disambiguation|\(film\)|\(album\)|\(song\)|\(novel\)|\(band\)|video game|\bTV series\b|conspiracy",
+    re.I,
+)
 WD_API = "https://www.wikidata.org/w/api.php"
 WB_API = "https://api.worldbank.org/v2/country/{iso}/indicator/{ind}"
 
 
 # ------------------------------------------------------------------ Wikipedia
 def wp_search(query, limit=8):
-    d = http_get(WP_API, {"action": "query", "list": "search", "srsearch": query, "srlimit": limit,
-                          "format": "json", "srprop": "snippet|wordcount"})
+    d = http_get(
+        WP_API, {"action": "query", "list": "search", "srsearch": query, "srlimit": limit, "format": "json", "srprop": "snippet|wordcount"}
+    )
     return [h["title"] for h in d.get("query", {}).get("search", [])]
 
 
 def wp_page(title):
-    d = http_get(WP_API, {"action": "query", "prop": "extracts|pageprops|info", "explaintext": 1,
-                          "exsectionformat": "wiki", "redirects": 1, "titles": title, "inprop": "url",
-                          "format": "json", "formatversion": 2})
+    d = http_get(
+        WP_API,
+        {
+            "action": "query",
+            "prop": "extracts|pageprops|info",
+            "explaintext": 1,
+            "exsectionformat": "wiki",
+            "redirects": 1,
+            "titles": title,
+            "inprop": "url",
+            "format": "json",
+            "formatversion": 2,
+        },
+    )
     pages = d.get("query", {}).get("pages", [])
     if not pages or pages[0].get("missing"):
         return None
@@ -36,10 +52,15 @@ def wp_page(title):
     if len(text) < 200:
         return None
     sections = parse_sections(text)
-    return {"title": p["title"], "url": p.get("fullurl", f"https://en.wikipedia.org/wiki/{p['title'].replace(' ', '_')}"),
-            "wikidata": (p.get("pageprops") or {}).get("wikibase_item"),
-            "disambiguation": "disambiguation" in (p.get("pageprops") or {}),
-            "lead": sections.get("_lead", ""), "sections": sections, "length": len(text)}
+    return {
+        "title": p["title"],
+        "url": p.get("fullurl", f"https://en.wikipedia.org/wiki/{p['title'].replace(' ', '_')}"),
+        "wikidata": (p.get("pageprops") or {}).get("wikibase_item"),
+        "disambiguation": "disambiguation" in (p.get("pageprops") or {}),
+        "lead": sections.get("_lead", ""),
+        "sections": sections,
+        "length": len(text),
+    }
 
 
 def parse_sections(text):
@@ -87,15 +108,19 @@ def _qual_time(quals, prop="P585"):
 
 
 def wikidata_facts(qid):
-    d = http_get(WD_API, {"action": "wbgetentities", "ids": qid, "props": "claims|labels|descriptions",
-                          "languages": "en", "format": "json"})
+    d = http_get(
+        WD_API, {"action": "wbgetentities", "ids": qid, "props": "claims|labels|descriptions", "languages": "en", "format": "json"}
+    )
     ent = d.get("entities", {}).get(qid)
     if not ent:
         return {}
     cl = ent.get("claims", {})
-    facts = {"qid": qid, "label": ent.get("labels", {}).get("en", {}).get("value"),
-             "description": ent.get("descriptions", {}).get("en", {}).get("value"),
-             "url": f"https://www.wikidata.org/wiki/{qid}"}
+    facts = {
+        "qid": qid,
+        "label": ent.get("labels", {}).get("en", {}).get("value"),
+        "description": ent.get("descriptions", {}).get("en", {}).get("value"),
+        "url": f"https://www.wikidata.org/wiki/{qid}",
+    }
     for _, v, q in _claim_values(cl, "P2046"):
         if v.get("unit", "").endswith(UNIT_KM2):
             facts["area_km2"] = abs(float(v["amount"]))
@@ -107,8 +132,16 @@ def wikidata_facts(qid):
         pops.sort(key=lambda x: (x[0], x[1]), reverse=True)
         facts["population"], facts["population_year"] = pops[0][2], pops[0][1]
     refs = {}
-    for key, prop in (("capital", "P36"), ("languages", "P37"), ("currency", "P38"), ("highest_point", "P610"),
-                      ("continent", "P30"), ("borders", "P47"), ("government", "P122"), ("head_of_state_office", "P1906")):
+    for key, prop in (
+        ("capital", "P36"),
+        ("languages", "P37"),
+        ("currency", "P38"),
+        ("highest_point", "P610"),
+        ("continent", "P30"),
+        ("borders", "P47"),
+        ("government", "P122"),
+        ("head_of_state_office", "P1906"),
+    ):
         ids = [v["id"] for _, v, _ in _claim_values(cl, prop) if isinstance(v, dict) and "id" in v]
         if ids:
             refs[key] = ids
@@ -131,8 +164,9 @@ def wikidata_facts(qid):
     allids = sorted({i for ids in refs.values() for i in ids})[:45]
     labels = {}
     if allids:
-        ld = http_get(WD_API, {"action": "wbgetentities", "ids": "|".join(allids), "props": "labels|claims",
-                               "languages": "en", "format": "json"})
+        ld = http_get(
+            WD_API, {"action": "wbgetentities", "ids": "|".join(allids), "props": "labels|claims", "languages": "en", "format": "json"}
+        )
         for i, e in ld.get("entities", {}).items():
             labels[i] = e.get("labels", {}).get("en", {}).get("value")
             if i in refs.get("highest_point", []):
@@ -180,7 +214,8 @@ def research(topic, world, status=lambda m: None, max_pages=5):
             return None
         if not p or p["disambiguation"] or p["title"].lower() in seen:
             return None
-        seen.add(title.lower()); seen.add(p["title"].lower())
+        seen.add(title.lower())
+        seen.add(p["title"].lower())
         p["role"] = role
         pages.append(p)
         sources.append({"title": f"Wikipedia - {p['title']}", "url": p["url"], "license": "CC BY-SA 4.0", "type": "encyclopedia"})
@@ -198,11 +233,23 @@ def research(topic, world, status=lambda m: None, max_pages=5):
         add_page(name.title() if name != "nile" else "Nile", "feature")
     for c in countries[:2]:
         add_page(f"Geography of {c.name if c.name != 'United States of America' else 'the United States'}", "geography")
-    topic_words = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", topic)} - {"what", "why", "how", "shaped", "story", "made", "with", "from", "that", "this"}
+    topic_words = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", topic)} - {
+        "what",
+        "why",
+        "how",
+        "shaped",
+        "story",
+        "made",
+        "with",
+        "from",
+        "that",
+        "this",
+    }
 
     def relevance(title):
         tw = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", title)}
         return len(tw & topic_words)
+
     for h in sorted(dict.fromkeys(hits), key=lambda t: -relevance(t)):
         if len(pages) >= max_pages:
             break
@@ -221,11 +268,14 @@ def research(topic, world, status=lambda m: None, max_pages=5):
         try:
             wd_main = wikidata_facts(pages[0]["wikidata"])
             subject_coord = wd_main.get("coord")
-            sources.append({"title": f"Wikidata - {wd_main.get('label')}", "url": wd_main["url"], "license": "CC0", "type": "structured data"})
+            sources.append(
+                {"title": f"Wikidata - {wd_main.get('label')}", "url": wd_main["url"], "license": "CC0", "type": "structured data"}
+            )
         except OfflineError as e:
             log.warning("wikidata: %s", e)
     if not countries:
         from .geo import country_at
+
         if subject_coord:
             c = country_at(world, *subject_coord)
             if c:
@@ -247,7 +297,9 @@ def research(topic, world, status=lambda m: None, max_pages=5):
                 wd = wd_main if (wd_main and wd_main.get("qid") == qid) else wikidata_facts(qid)
                 f["wikidata"] = wd
                 if not any(s["url"] == wd.get("url") for s in sources):
-                    sources.append({"title": f"Wikidata - {wd.get('label')}", "url": wd.get("url"), "license": "CC0", "type": "structured data"})
+                    sources.append(
+                        {"title": f"Wikidata - {wd.get('label')}", "url": wd.get("url"), "license": "CC0", "type": "structured data"}
+                    )
             except OfflineError as e:
                 log.warning("wikidata %s: %s", qid, e)
         if c.iso3 and len(c.iso3) == 3 and c.iso3 != "-99":
@@ -255,14 +307,35 @@ def research(topic, world, status=lambda m: None, max_pages=5):
             area, ay = worldbank(c.iso3, "AG.SRF.TOTL.K2")
             f["worldbank"] = {"population": pop, "population_year": py, "area_km2": area, "area_year": ay}
             if pop or area:
-                sources.append({"title": f"World Bank Open Data - {c.name}", "url": f"https://data.worldbank.org/country/{c.iso3}",
-                                "license": "CC BY 4.0", "type": "statistics"})
+                sources.append(
+                    {
+                        "title": f"World Bank Open Data - {c.name}",
+                        "url": f"https://data.worldbank.org/country/{c.iso3}",
+                        "license": "CC BY 4.0",
+                        "type": "statistics",
+                    }
+                )
         cfacts[c.a3] = f
         status(f"Facts collected: {c.name}")
 
-    sources.append({"title": "Natural Earth - borders, cities, rivers", "url": "https://www.naturalearthdata.com/", "license": "Public domain", "type": "map data"})
-    return {"topic": topic, "countries": [c.a3 for c in countries], "features": [f[0] for f in features],
-            "subject_coord": subject_coord, "subject": wd_main, "pages": pages, "facts": cfacts, "sources": sources}
+    sources.append(
+        {
+            "title": "Natural Earth - borders, cities, rivers",
+            "url": "https://www.naturalearthdata.com/",
+            "license": "Public domain",
+            "type": "map data",
+        }
+    )
+    return {
+        "topic": topic,
+        "countries": [c.a3 for c in countries],
+        "features": [f[0] for f in features],
+        "subject_coord": subject_coord,
+        "subject": wd_main,
+        "pages": pages,
+        "facts": cfacts,
+        "sources": sources,
+    }
 
 
 def candidate_sentences(page, keywords, sections=None, max_n=40):

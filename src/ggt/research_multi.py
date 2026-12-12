@@ -6,6 +6,7 @@ fiction / own-script mode).
 Sources (free, keyless): Wikipedia in the chosen language -> English Wikipedia -> keyword searches ->
 Wikidata entity search (sitelinks) -> Wikimedia Commons images (freely licensed only).
 """
+
 import html
 import re
 
@@ -14,9 +15,12 @@ from .topic import strip_accents
 
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 WD_API = "https://www.wikidata.org/w/api.php"
-SKIP_TITLES = re.compile(r"\((film|album|song|single|novel|band|chanson|roman|groupe|jeu vidéo|video game|série|tv series|téléfilm|manga|anime|play|pièce|فيلم|مسلسل|مسرحية|رواية|لعبة)[^)]*\)|"
-                         r"\blist of\b|\bliste des?\b|قائمة|disambiguation|homonymie|توضيح|\(film\)|\(album\)|\(song\)|\(chanson\)|"
-                         r"\(novel\)|\(roman\)|\(band\)|\(groupe\)|video game|jeu vidéo|\bTV series\b|série télévisée|in popular culture|controvers|polémique|جدل", re.I)
+SKIP_TITLES = re.compile(
+    r"\((film|album|song|single|novel|band|chanson|roman|groupe|jeu vidéo|video game|série|tv series|téléfilm|manga|anime|play|pièce|فيلم|مسلسل|مسرحية|رواية|لعبة)[^)]*\)|"
+    r"\blist of\b|\bliste des?\b|قائمة|disambiguation|homonymie|توضيح|\(film\)|\(album\)|\(song\)|\(chanson\)|"
+    r"\(novel\)|\(roman\)|\(band\)|\(groupe\)|video game|jeu vidéo|\bTV series\b|série télévisée|in popular culture|controvers|polémique|جدل",
+    re.I,
+)
 FREE_LICENSE = re.compile(r"^(cc0|public domain|pd|cc[- ]by(-sa)?[- ]?\d|cc by(-sa)? \d|attribution|gfdl|no restrictions)", re.I)
 
 
@@ -34,8 +38,12 @@ def _get(url, params, notes, what):
 
 
 def search(lang, query, notes, limit=8):
-    d = _get(wiki_api(lang), {"action": "query", "list": "search", "srsearch": query, "srlimit": limit, "format": "json",
-                               "srprop": "snippet"}, notes, f"Wikipedia {lang} search '{query[:40]}'")
+    d = _get(
+        wiki_api(lang),
+        {"action": "query", "list": "search", "srsearch": query, "srlimit": limit, "format": "json", "srprop": "snippet"},
+        notes,
+        f"Wikipedia {lang} search '{query[:40]}'",
+    )
     return [h["title"] for h in (d or {}).get("query", {}).get("search", [])]
 
 
@@ -54,9 +62,22 @@ def parse_sections(text):
 
 
 def page(lang, title, notes):
-    d = _get(wiki_api(lang), {"action": "query", "prop": "extracts|pageprops|info", "explaintext": 1, "exsectionformat": "wiki",
-                               "redirects": 1, "titles": title, "inprop": "url", "format": "json", "formatversion": 2},
-             notes, f"Wikipedia {lang} page '{title[:40]}'")
+    d = _get(
+        wiki_api(lang),
+        {
+            "action": "query",
+            "prop": "extracts|pageprops|info",
+            "explaintext": 1,
+            "exsectionformat": "wiki",
+            "redirects": 1,
+            "titles": title,
+            "inprop": "url",
+            "format": "json",
+            "formatversion": 2,
+        },
+        notes,
+        f"Wikipedia {lang} page '{title[:40]}'",
+    )
     pages = (d or {}).get("query", {}).get("pages", [])
     if not pages or pages[0].get("missing"):
         return None
@@ -66,15 +87,26 @@ def page(lang, title, notes):
         return None
     pp = p.get("pageprops") or {}
     secs = parse_sections(text)
-    return {"title": p["title"], "lang": lang, "url": p.get("fullurl", f"https://{lang}.wikipedia.org/wiki/{p['title'].replace(' ', '_')}"),
-            "wikidata": pp.get("wikibase_item"), "disambiguation": "disambiguation" in pp,
-            "lead": secs.get("_lead", ""), "sections": secs, "length": len(text)}
+    return {
+        "title": p["title"],
+        "lang": lang,
+        "url": p.get("fullurl", f"https://{lang}.wikipedia.org/wiki/{p['title'].replace(' ', '_')}"),
+        "wikidata": pp.get("wikibase_item"),
+        "disambiguation": "disambiguation" in pp,
+        "lead": secs.get("_lead", ""),
+        "sections": secs,
+        "length": len(text),
+    }
 
 
 def langlink(src_lang, title, dst_lang, notes):
     """Title of the same article in another language (interlanguage link), or None."""
-    d = _get(wiki_api(src_lang), {"action": "query", "prop": "langlinks", "titles": title, "lllang": dst_lang, "redirects": 1,
-                                   "format": "json", "formatversion": 2}, notes, f"langlinks {src_lang}->{dst_lang} '{title[:30]}'")
+    d = _get(
+        wiki_api(src_lang),
+        {"action": "query", "prop": "langlinks", "titles": title, "lllang": dst_lang, "redirects": 1, "format": "json", "formatversion": 2},
+        notes,
+        f"langlinks {src_lang}->{dst_lang} '{title[:30]}'",
+    )
     for p in (d or {}).get("query", {}).get("pages", []):
         for ll in p.get("langlinks", []) or []:
             return ll.get("title")
@@ -83,8 +115,12 @@ def langlink(src_lang, title, dst_lang, notes):
 
 def wikidata_titles(query, lang, notes, limit=4):
     """Entity search -> Wikipedia titles (in `lang`, else English) via sitelinks."""
-    d = _get(WD_API, {"action": "wbsearchentities", "search": query, "language": lang, "uselang": lang, "limit": limit,
-                      "format": "json"}, notes, f"Wikidata search '{query[:40]}'")
+    d = _get(
+        WD_API,
+        {"action": "wbsearchentities", "search": query, "language": lang, "uselang": lang, "limit": limit, "format": "json"},
+        notes,
+        f"Wikidata search '{query[:40]}'",
+    )
     ids = [e["id"] for e in (d or {}).get("search", [])]
     if not ids:
         return []
@@ -108,16 +144,29 @@ def relevance(text, kws):
     score = 0
     for k in kws:
         k0 = _norm(k)
-        stem = k0[:max(4, int(len(k0) * 0.8))] if len(k0) > 5 else k0
+        stem = k0[: max(4, int(len(k0) * 0.8))] if len(k0) > 5 else k0
         if stem and stem in t:
             score += 1
     return score
 
 
 def commons_images(query, notes, limit=12, min_side=900):
-    d = _get(COMMONS_API, {"action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6,
-                           "gsrlimit": limit, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1600,
-                           "format": "json"}, notes, f"Wikimedia Commons '{query[:40]}'")
+    d = _get(
+        COMMONS_API,
+        {
+            "action": "query",
+            "generator": "search",
+            "gsrsearch": f"filetype:bitmap {query}",
+            "gsrnamespace": 6,
+            "gsrlimit": limit,
+            "prop": "imageinfo",
+            "iiprop": "url|size|extmetadata|mime",
+            "iiurlwidth": 1600,
+            "format": "json",
+        },
+        notes,
+        f"Wikimedia Commons '{query[:40]}'",
+    )
     out = []
     for p in ((d or {}).get("query", {}).get("pages", {}) or {}).values():
         ii = (p.get("imageinfo") or [{}])[0]
@@ -128,9 +177,18 @@ def commons_images(query, notes, limit=12, min_side=900):
             continue
         if ii.get("mime") not in ("image/jpeg", "image/png", "image/webp") or min(ii.get("width", 0), ii.get("height", 0)) < min_side:
             continue
-        out.append({"title": p.get("title", ""), "url": ii.get("thumburl") or ii.get("url"), "page": ii.get("descriptionurl"),
-                    "width": ii.get("width"), "height": ii.get("height"), "license": lic, "artist": artist[:120] or "unknown",
-                    "index": p.get("index", 99)})
+        out.append(
+            {
+                "title": p.get("title", ""),
+                "url": ii.get("thumburl") or ii.get("url"),
+                "page": ii.get("descriptionurl"),
+                "width": ii.get("width"),
+                "height": ii.get("height"),
+                "license": lic,
+                "artist": artist[:120] or "unknown",
+                "index": p.get("index", 99),
+            }
+        )
     out.sort(key=lambda x: x["index"])
     return out
 
@@ -147,7 +205,7 @@ def research_any(analysis, world=None, status=lambda m: None, max_pages=5, want_
         p = page(L, title, notes)
         if not p or p["disambiguation"] or (L, p["title"].lower()) in {(q["lang"], q["title"].lower()) for q in pages}:
             return False
-        need = 1 if len(kws) <= 2 else 2                     # "Egypt Nile" page must mention both, not just "nation"
+        need = 1 if len(kws) <= 2 else 2  # "Egypt Nile" page must mention both, not just "nation"
         if relevance(p["title"] + " " + p["lead"][:1200], kws) < min(need, len(kws)) and role != "langlink":
             log.info("research: off-topic page skipped: %s (%s)", p["title"], L)
             return False
@@ -160,6 +218,7 @@ def research_any(analysis, world=None, status=lambda m: None, max_pages=5, want_
     # topic typed in another language than the video (e.g. English topic, French video): find the articles in the
     # topic's language, then follow their interlanguage links to the video's language
     from .topic import detect_language
+
     tlang = detect_language(analysis["topic"])
     if tlang != lang:
         status(f"Topic is in '{tlang}': searching Wikipedia ({tlang}) and following links to '{lang}'")
@@ -185,7 +244,7 @@ def research_any(analysis, world=None, status=lambda m: None, max_pages=5, want_
         # the topic-language pages are kept too (images, translation fallback)
         for h in found[:2]:
             add(tlang, h, "search")
-    langs = [lang] + (["en"] if lang not in ("en", "ar") else [])   # Arabic words make no sense to English search
+    langs = [lang] + (["en"] if lang not in ("en", "ar") else [])  # Arabic words make no sense to English search
     for L in langs:
         if sum(1 for p in pages if p["lang"] == lang) >= 3:
             break
@@ -218,11 +277,14 @@ def research_any(analysis, world=None, status=lambda m: None, max_pages=5, want_
         try:
             from .research import wikidata_facts
             from .geo import country_at
+
             first = next((p for p in pages if p.get("wikidata")), None)
             if first:
                 wd = wikidata_facts(first["wikidata"])
                 coord = wd.get("coord")
-                sources.append({"title": f"Wikidata - {wd.get('label')}", "url": wd.get("url"), "license": "CC0", "type": "structured data"})
+                sources.append(
+                    {"title": f"Wikidata - {wd.get('label')}", "url": wd.get("url"), "license": "CC0", "type": "structured data"}
+                )
                 if coord:
                     c = country_at(world, *coord)
                     if c:
@@ -253,24 +315,48 @@ def research_any(analysis, world=None, status=lambda m: None, max_pages=5, want_
             if len(images) >= 24:
                 break
         for im in images:
-            sources.append({"title": f"Wikimedia Commons - {im['title']}", "url": im["page"], "license": im["license"],
-                            "type": f"image by {im['artist']}"})
+            sources.append(
+                {
+                    "title": f"Wikimedia Commons - {im['title']}",
+                    "url": im["page"],
+                    "license": im["license"],
+                    "type": f"image by {im['artist']}",
+                }
+            )
     text_chars = sum(p["length"] for p in pages if p["lang"] == lang)
     any_chars = sum(p["length"] for p in pages)
     st = "ok" if text_chars >= 4000 and len(pages) >= 2 else ("thin" if any_chars >= 600 else "none")
     if st == "none":
         notes.append("No reliable encyclopedic source was found for this topic.")
-    log.info("research_any: %d pages (%s), %d images, status %s, %d notes", len(pages), ",".join(sorted({p['lang'] for p in pages})),
-             len(images), st, len(notes))
-    return {"topic": analysis["topic"], "lang": lang, "category": analysis["category"], "status": st, "pages": pages,
-            "sources": sources, "images": images, "countries": countries, "subject_coord": coord, "notes": notes,
-            "same_language_chars": text_chars}
+    log.info(
+        "research_any: %d pages (%s), %d images, status %s, %d notes",
+        len(pages),
+        ",".join(sorted({p["lang"] for p in pages})),
+        len(images),
+        st,
+        len(notes),
+    )
+    return {
+        "topic": analysis["topic"],
+        "lang": lang,
+        "category": analysis["category"],
+        "status": st,
+        "pages": pages,
+        "sources": sources,
+        "images": images,
+        "countries": countries,
+        "subject_coord": coord,
+        "notes": notes,
+        "same_language_chars": text_chars,
+    }
 
 
 # ------------------------------------------------------------------ sentences
-_ABBR = {"en": r"St|Mt|Dr|Mr|Mrs|U\.S|e\.g|i\.e|c|ca|approx|vs|Jr|Sr|No",
-         "fr": r"M|Mme|Mlle|Dr|St|Ste|av|J\.-C|apr|env|cf|p\.ex|etc|n°",
-         "ar": r"م|هـ|ق\.م|د"}
+_ABBR = {
+    "en": r"St|Mt|Dr|Mr|Mrs|U\.S|e\.g|i\.e|c|ca|approx|vs|Jr|Sr|No",
+    "fr": r"M|Mme|Mlle|Dr|St|Ste|av|J\.-C|apr|env|cf|p\.ex|etc|n°",
+    "ar": r"م|هـ|ق\.م|د",
+}
 
 
 def split_sentences_ml(text, lang):
@@ -291,8 +377,12 @@ def clean_sentence(s):
 def candidate_sentences(page, kws, lang, max_n=60):
     out = []
     for k, txt in page["sections"].items():
-        if re.search(r"see also|references|external links|further reading|notes|bibliography|gallery|voir aussi|références|"
-                     r"liens externes|bibliographie|notes et|انظر أيضا|المراجع|مراجع|وصلات خارجية|مصادر", k, re.I):
+        if re.search(
+            r"see also|references|external links|further reading|notes|bibliography|gallery|voir aussi|références|"
+            r"liens externes|bibliographie|notes et|انظر أيضا|المراجع|مراجع|وصلات خارجية|مصادر",
+            k,
+            re.I,
+        ):
             continue
         for i, raw in enumerate(split_sentences_ml(txt, lang)):
             s = clean_sentence(raw)

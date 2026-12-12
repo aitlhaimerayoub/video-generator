@@ -4,6 +4,7 @@ Backgrounds and props are procedural vector illustrations (original artwork). Me
 punch-in zooms, camera shake, speed-line bursts, freeze-frame "dramatic pause", white flashes,
 impact words and big outlined captions.
 """
+
 import math
 from functools import lru_cache
 
@@ -14,7 +15,7 @@ from . import style as S
 from ..util import ease_in_out_cubic, ease_out_cubic, lerp
 
 INK = (52, 34, 26)
-FLOOR = 0.66      # floor line (fraction of height); characters stand at ~0.65
+FLOOR = 0.66  # floor line (fraction of height); characters stand at ~0.65
 
 
 def _aa(size, ss=2):
@@ -30,21 +31,24 @@ def background(kind, W, H):
     lw = 3 * ss
     if kind in ("dark_room",):
         d.rectangle((0, 0, w, h), fill=(52, 58, 96))
-        for y in range(0, int(h * FLOOR), 90 * ss):          # wallpaper diamonds
+        for y in range(0, int(h * FLOOR), 90 * ss):  # wallpaper diamonds
             for x in range(0, w, 90 * ss):
                 ox = 45 * ss if (y // (90 * ss)) % 2 else 0
                 cx, cy = x + ox, y + 45 * ss
                 d.polygon([(cx, cy - 16 * ss), (cx + 12 * ss, cy), (cx, cy + 16 * ss), (cx - 12 * ss, cy)], fill=(62, 70, 112))
         _window(d, w * 0.12, h * 0.12, w * 0.34, h * 0.24, ss, night=True)
-        d.rectangle((w * 0.62, h * 0.16, w * 0.88, h * 0.30), fill=(120, 84, 52), outline=INK, width=lw)   # framed picture
+        d.rectangle((w * 0.62, h * 0.16, w * 0.88, h * 0.30), fill=(120, 84, 52), outline=INK, width=lw)  # framed picture
         d.rectangle((w * 0.645, h * 0.175, w * 0.855, h * 0.285), fill=(90, 120, 110))
-        d.polygon([(w * 0.66, h * 0.28), (w * 0.73, h * 0.21), (w * 0.79, h * 0.26), (w * 0.84, h * 0.22), (w * 0.85, h * 0.28)], fill=(70, 96, 84))
+        d.polygon(
+            [(w * 0.66, h * 0.28), (w * 0.73, h * 0.21), (w * 0.79, h * 0.26), (w * 0.84, h * 0.22), (w * 0.85, h * 0.28)],
+            fill=(70, 96, 84),
+        )
         _floor(d, w, h, ss, (120, 78, 48), (104, 66, 40))
     elif kind in ("lab", "lab_dark"):
         d.rectangle((0, 0, w, h), fill=(196, 140, 88))
-        for x in range(0, w, 70 * ss):                      # vertical planks
+        for x in range(0, w, 70 * ss):  # vertical planks
             d.line([(x, 0), (x, h * FLOOR)], fill=(176, 122, 74), width=2 * ss)
-        for k, y in enumerate((0.16, 0.30)):                # shelves with jars and bottles
+        for k, y in enumerate((0.16, 0.30)):  # shelves with jars and bottles
             d.rectangle((w * 0.04, h * y, w * 0.96, h * y + 14 * ss), fill=(122, 78, 44), outline=INK, width=lw)
             rng = np.random.default_rng(k + 3)
             x = w * 0.07
@@ -65,9 +69,13 @@ def background(kind, W, H):
         d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(250, 242, 220), outline=INK, width=lw * 2)
         for i in range(12):
             a = i * math.pi / 6
-            d.line([(cx + math.cos(a) * r * 0.8, cy + math.sin(a) * r * 0.8), (cx + math.cos(a) * r * 0.92, cy + math.sin(a) * r * 0.92)], fill=INK, width=lw)
+            d.line(
+                [(cx + math.cos(a) * r * 0.8, cy + math.sin(a) * r * 0.8), (cx + math.cos(a) * r * 0.92, cy + math.sin(a) * r * 0.92)],
+                fill=INK,
+                width=lw,
+            )
         # work bench with wires and battery jars
-        B = 0.50   # bench top
+        B = 0.50  # bench top
         d.rectangle((0, h * B, w, h * (B + 0.03)), fill=(110, 70, 40), outline=INK, width=lw)
         d.rectangle((w * 0.06, h * (B + 0.03), w * 0.10, h * FLOOR), fill=(96, 60, 34), outline=INK, width=lw)
         d.rectangle((w * 0.90, h * (B + 0.03), w * 0.94, h * FLOOR), fill=(96, 60, 34), outline=INK, width=lw)
@@ -75,8 +83,13 @@ def background(kind, W, H):
             x0 = w * (0.04 + i * 0.07)
             d.rounded_rectangle((x0, h * (B - 0.06), x0 + 60 * ss, h * B), 8 * ss, fill=(140, 200, 210, 220), outline=INK, width=lw)
             d.rectangle((x0 + 14 * ss, h * (B - 0.065), x0 + 46 * ss, h * (B - 0.055)), fill=(90, 90, 90), outline=INK, width=2 * ss)
-        d.line([(w * 0.08, h * (B - 0.065)), (w * 0.3, h * (B - 0.1)), (w * 0.45, h * (B - 0.04)), (w * 0.72, h * (B - 0.08))], fill=(200, 80, 50), width=4 * ss, joint="curve")
-        d.ellipse((w * 0.74, h * (B - 0.13), w * 0.90, h * B), fill=(210, 236, 240, 170), outline=INK, width=lw)    # glass bell jar
+        d.line(
+            [(w * 0.08, h * (B - 0.065)), (w * 0.3, h * (B - 0.1)), (w * 0.45, h * (B - 0.04)), (w * 0.72, h * (B - 0.08))],
+            fill=(200, 80, 50),
+            width=4 * ss,
+            joint="curve",
+        )
+        d.ellipse((w * 0.74, h * (B - 0.13), w * 0.90, h * B), fill=(210, 236, 240, 170), outline=INK, width=lw)  # glass bell jar
         d.rectangle((w * 0.73, h * (B - 0.005), w * 0.91, h * (B + 0.005)), fill=(90, 90, 96), outline=INK, width=lw)
         _floor(d, w, h, ss, (150, 100, 60), (132, 86, 50))
     elif kind == "bedroom":
@@ -95,15 +108,20 @@ def background(kind, W, H):
         d.polygon([(w * 0.78, h * 0.41), (w * 0.88, h * 0.36), (w * 0.90, h * 0.42)], fill=(250, 200, 80), outline=INK)
         _floor(d, w, h, ss, (120, 96, 150), (104, 82, 134))
     elif kind.startswith("burst"):
-        cols = {"burst": ((255, 206, 84), (255, 170, 60)), "burst_blue": ((96, 190, 240), (70, 150, 220)),
-                "burst_pink": ((255, 150, 180), (240, 110, 150))}[kind]
+        cols = {
+            "burst": ((255, 206, 84), (255, 170, 60)),
+            "burst_blue": ((96, 190, 240), (70, 150, 220)),
+            "burst_pink": ((255, 150, 180), (240, 110, 150)),
+        }[kind]
         d.rectangle((0, 0, w, h), fill=cols[0])
         cx, cy = w / 2, h * 0.45
         R = max(w, h) * 1.2
         for i in range(24):
             if i % 2:
                 a0, a1 = i * 2 * math.pi / 24, (i + 1) * 2 * math.pi / 24
-                d.polygon([(cx, cy), (cx + math.cos(a0) * R, cy + math.sin(a0) * R), (cx + math.cos(a1) * R, cy + math.sin(a1) * R)], fill=cols[1])
+                d.polygon(
+                    [(cx, cy), (cx + math.cos(a0) * R, cy + math.sin(a0) * R), (cx + math.cos(a1) * R, cy + math.sin(a1) * R)], fill=cols[1]
+                )
         # halftone dots for comic feel
         for y in range(0, h, 26 * ss):
             for x in range(0, w, 26 * ss):
@@ -180,8 +198,11 @@ def draw_hanging_bulb(frame, W, H, t, state, xy=(0.5, 0.30), scale=1.0, on_k=1.0
         for i in range(16):
             a = i * math.pi / 8 + t * 0.6
             L0, L1 = 130 * s, (300 + 40 * math.sin(t * 5 + i)) * s
-            rd.line([(cx + math.cos(a) * L0, cy + math.sin(a) * L0), (cx + math.cos(a) * L1, cy + math.sin(a) * L1)],
-                    fill=(255, 240, 170, int(150 * on_k)), width=int(10 * s))
+            rd.line(
+                [(cx + math.cos(a) * L0, cy + math.sin(a) * L0), (cx + math.cos(a) * L1, cy + math.sin(a) * L1)],
+                fill=(255, 240, 170, int(150 * on_k)),
+                width=int(10 * s),
+            )
         frame.alpha_composite(rays.filter(ImageFilter.GaussianBlur(2)))
     img, d, ss = _aa((420 * s, 520 * s))
     k = ss * s
@@ -193,8 +214,20 @@ def draw_hanging_bulb(frame, W, H, t, state, xy=(0.5, 0.30), scale=1.0, on_k=1.0
     glass = (255, 248, 200, 255) if on_k > 0.3 else (226, 238, 244, 235)
     d.ellipse((bx - 105 * k, by - 120 * k, bx + 105 * k, by + 95 * k), fill=glass, outline=INK, width=int(6 * k))
     fil = (255, 150, 40) if on_k > 0.3 else (110, 90, 80)
-    d.line([(bx - 20 * k, by - 105 * k), (bx - 20 * k, by - 20 * k), (bx - 10 * k, by - 35 * k), (bx, by - 15 * k), (bx + 10 * k, by - 35 * k),
-            (bx + 20 * k, by - 20 * k), (bx + 20 * k, by - 105 * k)], fill=fil, width=int(5 * k), joint="curve")
+    d.line(
+        [
+            (bx - 20 * k, by - 105 * k),
+            (bx - 20 * k, by - 20 * k),
+            (bx - 10 * k, by - 35 * k),
+            (bx, by - 15 * k),
+            (bx + 10 * k, by - 35 * k),
+            (bx + 20 * k, by - 20 * k),
+            (bx + 20 * k, by - 105 * k),
+        ],
+        fill=fil,
+        width=int(5 * k),
+        joint="curve",
+    )
     d.arc((bx - 70 * k, by - 90 * k, bx - 20 * k, by - 20 * k), 190, 260, fill=(255, 255, 255, 200), width=int(8 * k))
     sm = img.reduce(ss)
     frame.alpha_composite(sm, (int(cx - sm.width / 2), int(cy - 250 * s)))
@@ -222,7 +255,11 @@ def draw_poof(frame, W, H, t, t0, xy, size=1.0):
     for i in range(10):
         a = i * 2 * math.pi / 10
         L0, L1 = 140 * size * ss * grow, 240 * size * ss * grow
-        d.line([(c + math.cos(a) * L0, c + math.sin(a) * L0), (c + math.cos(a) * L1, c + math.sin(a) * L1)], fill=(255, 140, 40, int(255 * fade)), width=8 * ss)
+        d.line(
+            [(c + math.cos(a) * L0, c + math.sin(a) * L0), (c + math.cos(a) * L1, c + math.sin(a) * L1)],
+            fill=(255, 140, 40, int(255 * fade)),
+            width=8 * ss,
+        )
     sm = img.reduce(ss)
     frame.alpha_composite(sm, (int(cx - sm.width / 2), int(cy - sm.height / 2)))
 
@@ -237,7 +274,11 @@ def speedlines(frame, W, H, t, center=(0.5, 0.45), alpha=1.0):
         r0 = rng.uniform(0.32, 0.5) * max(W, H)
         r1 = r0 + rng.uniform(0.3, 0.7) * max(W, H)
         w_ = rng.uniform(3, 12)
-        d.line([(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)], fill=(255, 255, 255, int(200 * alpha)), width=int(w_))
+        d.line(
+            [(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * r1, cy + math.sin(a) * r1)],
+            fill=(255, 255, 255, int(200 * alpha)),
+            width=int(w_),
+        )
     frame.alpha_composite(img)
 
 
@@ -246,8 +287,9 @@ def lighting(frame, lights, dark, t):
     W, H = frame.size
     sc = 4
     from PIL import ImageChops
+
     mask = Image.new("L", (W // sc, H // sc), int(255 * dark))
-    for x, y, r, inten in lights:            # each light is its own mask; overlapping lights combine (darkest wins)
+    for x, y, r, inten in lights:  # each light is its own mask; overlapping lights combine (darkest wins)
         lm = Image.new("L", mask.size, int(255 * dark))
         md = ImageDraw.Draw(lm)
         for k in range(6, 0, -1):
@@ -264,7 +306,7 @@ def lighting(frame, lights, dark, t):
     for x, y, r, inten in lights:
         rr = r * 0.6 / sc
         wd.ellipse((x / sc - rr, y / sc - rr, x / sc + rr, y / sc + rr), fill=(255, 170, 60, int(80 * inten)))
-        r2 = r * 0.16 / sc                     # hot core around the flame / filament
+        r2 = r * 0.16 / sc  # hot core around the flame / filament
         wd.ellipse((x / sc - r2, y / sc - r2, x / sc + r2, y / sc + r2), fill=(255, 226, 150, int(150 * inten)))
     frame.alpha_composite(warm.filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.Resampling.BILINEAR))
 
@@ -274,7 +316,7 @@ def camera(frame, zoom, cx, cy, shake=0.0, t=0.0):
     W, H = frame.size
     if zoom <= 1.001 and shake <= 0:
         return frame
-    zoom = max(1.0 + 0.03 * shake, zoom)      # shaking needs a small margin so the frame never shows its edge
+    zoom = max(1.0 + 0.03 * shake, zoom)  # shaking needs a small margin so the frame never shows its edge
     cw, ch = W / zoom, H / zoom
     x0 = min(max(0, cx * W - cw / 2), W - cw)
     y0 = min(max(0, cy * H - ch / 2), H - ch)
@@ -299,6 +341,7 @@ def freeze_look(frame, k):
 def meme_caption(text, W, size=78, color=(255, 255, 255), stroke=(16, 12, 10)):
     """Big outlined caption (meme style), wrapped, Arabic-aware."""
     from . import overlays as O
+
     fnt = S.font(S.FONT_AR_TITLE if S.has_arabic(text) else S.FONT_TITLE, size)
     lines = O.wrap(text, fnt, W * 0.88)
     kw = S.text_kwargs(text)
@@ -309,7 +352,15 @@ def meme_caption(text, W, size=78, color=(255, 255, 255), stroke=(16, 12, 10)):
     d = ImageDraw.Draw(img)
     for i, l in enumerate(lines):
         lw_ = fnt.getlength(l, **kw)
-        d.text(((tw - lw_) / 2, 2 * sw + i * lh - size * 0.22), l, font=fnt, fill=color + (255,), stroke_width=sw, stroke_fill=stroke + (255,), **kw)
+        d.text(
+            ((tw - lw_) / 2, 2 * sw + i * lh - size * 0.22),
+            l,
+            font=fnt,
+            fill=color + (255,),
+            stroke_width=sw,
+            stroke_fill=stroke + (255,),
+            **kw,
+        )
     sh = img.getchannel("A").filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.5))
     out = Image.new("RGBA", (img.width + 10, img.height + 12), (0, 0, 0, 0))
     out.paste(Image.new("RGBA", sh.size, (0, 0, 0, 255)), (6, 10), sh)
@@ -368,7 +419,7 @@ def _char_state(ch, t):
     pose = dict(ch.get("pose", {}))
     keys = ch.get("keys", [])
     prev = None
-    for k in keys:                       # [t, x, y, {pose}, move_dur]
+    for k in keys:  # [t, x, y, {pose}, move_dur]
         if t < k[0]:
             break
         prev = k
@@ -389,15 +440,17 @@ def _char_state(ch, t):
 
 def stage_frames(spec, W, H, fps, times=None):
     from .characters import Character, place
+
     st = spec["stage"]
     N = spec["frames"]
     bg = background(st["bg"], W, H).convert("RGBA")
     from . import overlays as O
+
     vig = O.vignette(W, H, st.get("vignette", 0.45)) if st.get("vignette", 0.45) else None
     chars = []
     for ch in st.get("chars", []):
         chars.append((ch, Character(ch["design"], ch.get("h", 520))))
-    for t in (times if times is not None else [i / fps for i in range(N)]):
+    for t in times if times is not None else [i / fps for i in range(N)]:
         f = bg.copy()
         if st.get("clock"):
             c = st["clock"]
@@ -431,7 +484,7 @@ def stage_frames(spec, W, H, fps, times=None):
             sc = 1.0
             if ch.get("t_in", 0) > 0:
                 sc = 0.4 + 0.6 * ease_out_back(min(1, (t - ch["t_in"]) / 0.3))
-            bump = pose.pop("bump", None)               # quick squash on a beat
+            bump = pose.pop("bump", None)  # quick squash on a beat
             if bump is not None and 0 <= t - bump < 0.25:
                 sc *= 1 + 0.12 * math.sin(math.pi * (t - bump) / 0.25)
             place(f, C, pose, x * W, y * H, 1.0, sc)
@@ -477,7 +530,9 @@ def stage_frames(spec, W, H, fps, times=None):
         for c in st.get("captions", []):
             if not (c["t_in"] <= t < c.get("t_out", 1e9)):
                 continue
-            img = meme_caption(c["text"], W, c.get("size", 84), tuple(c.get("color", (255, 255, 255))), tuple(c.get("stroke", (16, 12, 10))))
+            img = meme_caption(
+                c["text"], W, c.get("size", 84), tuple(c.get("color", (255, 255, 255))), tuple(c.get("stroke", (16, 12, 10)))
+            )
             k = (t - c["t_in"]) / 0.22
             s = ease_out_back(min(1, k)) if c.get("pop", True) else 1.0
             out_k = min(1, (c.get("t_out", 1e9) - t) / 0.12)
@@ -491,7 +546,7 @@ def stage_frames(spec, W, H, fps, times=None):
                 im = im.rotate(rot, Image.Resampling.BICUBIC, expand=True)
             if out_k < 1:
                 im = im.copy()
-                im.putalpha(im.getchannel("A").point(lambda v: int(v * out_k)))
+                im.putalpha(im.getchannel("A").point(lambda v: int(v * out_k)))  # noqa: B023 - evaluated immediately
             x = c.get("x", 0.5) * W - im.width / 2
             y = c["y"] * H - im.height / 2
             f.alpha_composite(im, (int(x), int(y)))
@@ -499,7 +554,7 @@ def stage_frames(spec, W, H, fps, times=None):
             c = st["counter"]
             if c["t0"] <= t:
                 k = min(1, (t - c["t0"]) / (c["t1"] - c["t0"]))
-                val = int(c["from"] + (c["to"] - c["from"]) * (k ** 1.6))
+                val = int(c["from"] + (c["to"] - c["from"]) * (k**1.6))
                 txt = c.get("fmt", "{v}").format(v=f"{val:,}" if c.get("comma", True) else val)
                 img = meme_caption(txt, W, c.get("size", 96), tuple(c.get("color", (255, 214, 64))))
                 f.alpha_composite(img, (int(c["x"] * W - img.width / 2), int(c["y"] * H - img.height / 2)))

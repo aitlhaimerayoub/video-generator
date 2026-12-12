@@ -1,4 +1,5 @@
 """Start the GeoGlobeTales desktop app (used by run_app.bat and the desktop shortcut)."""
+
 import sys
 from pathlib import Path
 

@@ -4,29 +4,74 @@
 render, quality control, export. Reuses the existing story renderer (scenes, subtitles, audio, assembly,
 validation) and adds multilingual research, scripting, voices, photos and project management.
 """
+
 import datetime as dt
 import json
 import re
-import shutil
 import threading
 import time
 import traceback
 from pathlib import Path
 
 from . import config
-from .util import log, slugify, download_file
+from .util import log, download_file
 
-STAGES = [("analysis", "Topic analysis"), ("research", "Research"), ("factcheck", "Fact-checking"), ("script", "Script generation"),
-          ("plan", "Scene planning"), ("visuals", "Visual preparation"), ("voice", "Voice generation"), ("subtitles", "Subtitle generation"),
-          ("audio", "Music & sound effects"), ("render", "Video rendering"), ("qc", "Final quality control"), ("export", "Export")]
-WEIGHTS = {"analysis": 1, "research": 6, "factcheck": 1, "script": 2, "plan": 1, "visuals": 6, "voice": 8, "subtitles": 1,
-           "audio": 3, "render": 62, "qc": 6, "export": 3}
-FORMATS = {"YouTube Shorts 9:16": (1080, 1920), "TikTok 9:16": (1080, 1920), "Instagram Reels 9:16": (1080, 1920),
-           "YouTube Landscape 16:9": (1920, 1080)}
-DEFAULTS = {"topic": "", "category": "auto", "lang": "auto", "format": "YouTube Shorts 9:16", "duration": 60, "style": "auto",
-            "script_mode": "auto", "user_script": "", "narration": "auto", "gender": "any", "speed": 1.0, "music": True, "sfx": True,
-            "subtitle_y": None, "max_images": 30, "fiction_ok": False, "use_llm": True, "accept_unclear_voice": False,
-            "prod_style": "Hybrid Automatic", "intensity": "Professional"}
+STAGES = [
+    ("analysis", "Topic analysis"),
+    ("research", "Research"),
+    ("factcheck", "Fact-checking"),
+    ("script", "Script generation"),
+    ("plan", "Scene planning"),
+    ("visuals", "Visual preparation"),
+    ("voice", "Voice generation"),
+    ("subtitles", "Subtitle generation"),
+    ("audio", "Music & sound effects"),
+    ("render", "Video rendering"),
+    ("qc", "Final quality control"),
+    ("export", "Export"),
+]
+WEIGHTS = {
+    "analysis": 1,
+    "research": 6,
+    "factcheck": 1,
+    "script": 2,
+    "plan": 1,
+    "visuals": 6,
+    "voice": 8,
+    "subtitles": 1,
+    "audio": 3,
+    "render": 62,
+    "qc": 6,
+    "export": 3,
+}
+FORMATS = {
+    "YouTube Shorts 9:16": (1080, 1920),
+    "TikTok 9:16": (1080, 1920),
+    "Instagram Reels 9:16": (1080, 1920),
+    "YouTube Landscape 16:9": (1920, 1080),
+}
+DEFAULTS = {
+    "topic": "",
+    "category": "auto",
+    "lang": "auto",
+    "format": "YouTube Shorts 9:16",
+    "duration": 60,
+    "style": "auto",
+    "script_mode": "auto",
+    "user_script": "",
+    "narration": "auto",
+    "gender": "any",
+    "speed": 1.0,
+    "music": True,
+    "sfx": True,
+    "subtitle_y": None,
+    "max_images": 30,
+    "fiction_ok": False,
+    "use_llm": True,
+    "accept_unclear_voice": False,
+    "prod_style": "Hybrid Automatic",
+    "intensity": "Professional",
+}
 
 
 class StudioError(RuntimeError):
@@ -60,18 +105,40 @@ class Reporter:
 
 
 SEO = {
-    "tags": {"en": {"geography": "#geography #travel #world", "history": "#history #historyfacts", "mystery": "#mystery #unsolved",
-                    "documentary": "#documentary #truestory", "science": "#science #space", "storytelling": "#story #storytime"},
-             "fr": {"geography": "#géographie #voyage #monde", "history": "#histoire #culture", "mystery": "#mystère #énigme",
-                    "documentary": "#documentaire #histoirevraie", "science": "#science #espace", "storytelling": "#histoire #récit"},
-             "ar": {"geography": "#جغرافيا #سفر #العالم", "history": "#تاريخ #حضارة", "mystery": "#غموض #لغز", "documentary": "#وثائقي #قصة_حقيقية",
-                    "science": "#علوم #فضاء", "storytelling": "#قصة #حكايات"}},
+    "tags": {
+        "en": {
+            "geography": "#geography #travel #world",
+            "history": "#history #historyfacts",
+            "mystery": "#mystery #unsolved",
+            "documentary": "#documentary #truestory",
+            "science": "#science #space",
+            "storytelling": "#story #storytime",
+        },
+        "fr": {
+            "geography": "#géographie #voyage #monde",
+            "history": "#histoire #culture",
+            "mystery": "#mystère #énigme",
+            "documentary": "#documentaire #histoirevraie",
+            "science": "#science #espace",
+            "storytelling": "#histoire #récit",
+        },
+        "ar": {
+            "geography": "#جغرافيا #سفر #العالم",
+            "history": "#تاريخ #حضارة",
+            "mystery": "#غموض #لغز",
+            "documentary": "#وثائقي #قصة_حقيقية",
+            "science": "#علوم #فضاء",
+            "storytelling": "#قصة #حكايات",
+        },
+    },
     "shorts": {"en": "#shorts", "fr": "#shorts", "ar": "#shorts"},
     "sources": {"en": "Sources", "fr": "Sources", "ar": "المصادر"},
     "images": {"en": "Images (Wikimedia Commons)", "fr": "Images (Wikimedia Commons)", "ar": "الصور (ويكيميديا كومنز)"},
-    "music": {"en": "Original music and sound effects generated by GeoGlobeTales Video Factory.",
-              "fr": "Musique et effets sonores originaux générés par GeoGlobeTales Video Factory.",
-              "ar": "موسيقى ومؤثرات صوتية أصلية من إنتاج GeoGlobeTales Video Factory."},
+    "music": {
+        "en": "Original music and sound effects generated by GeoGlobeTales Video Factory.",
+        "fr": "Musique et effets sonores originaux générés par GeoGlobeTales Video Factory.",
+        "ar": "موسيقى ومؤثرات صوتية أصلية من إنتاج GeoGlobeTales Video Factory.",
+    },
     "fiction": {"en": "This video is a work of fiction.", "fr": "Cette vidéo est une œuvre de fiction.", "ar": "هذا الفيديو قصة خيالية."},
 }
 
@@ -90,12 +157,15 @@ def run(opts, callback=None, cancel_event=None):
     def check():
         if cancel_event.is_set():
             raise Cancelled()
+
     from .topic import analyze
+
     # ------------------------------------------------ 1. analysis
     R.stage("analysis", "running")
     an = analyze(o["topic"], o["category"], o["lang"], o["style"])
     if o["script_mode"] == "user" and o["user_script"].strip():
         from .topic import detect_language
+
         if o["lang"] in ("auto", None, ""):
             an["lang"] = detect_language(o["user_script"])
     lang = an["lang"]
@@ -103,6 +173,7 @@ def run(opts, callback=None, cancel_event=None):
     dur = float(o["duration"])
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")
     from .topic import strip_accents
+
     # ASCII-only folder name: some Windows tools (piper.exe) crash on paths with Arabic/accented characters
     slug = re.sub(r"[^A-Za-z0-9]+", "_", strip_accents(o["topic"])).strip("_")[:40]
     if len(slug) < 3:
@@ -122,24 +193,36 @@ def run(opts, callback=None, cancel_event=None):
         # ------------------------------------------------ 2. research
         R.stage("research", "running")
         from .research_multi import research_any
+
         world = None
         if an["category"] == "geography":
             try:
                 from .geo import World
+
                 R.msg("Loading map data...")
                 world = World("50m")
             except Exception as e:  # noqa: BLE001
                 report["warnings"].append(f"map data unavailable: {e}")
-        need_research = not (o["script_mode"] == "user" and (an["is_fiction"] or o["fiction_ok"]))
         res = research_any(an, world, status=R.msg, want_images=True, max_pages=int(min(12, max(5, dur / 60 * 2))))
-        (proj / "research.json").write_text(json.dumps({k: v for k, v in res.items() if k != "pages"} |
-                                                       {"pages": [{k: p[k] for k in ("title", "lang", "url", "length")} for p in res["pages"]]},
-                                                       ensure_ascii=False, indent=1), encoding="utf-8")
-        R.stage("research", "done", f"{len(res['pages'])} articles ({res['status']}), {len(res['images'])} free images"
-                + (f", {len(res['notes'])} source warnings" if res["notes"] else ""))
+        (proj / "research.json").write_text(
+            json.dumps(
+                {k: v for k, v in res.items() if k != "pages"}
+                | {"pages": [{k: p[k] for k in ("title", "lang", "url", "length")} for p in res["pages"]]},
+                ensure_ascii=False,
+                indent=1,
+            ),
+            encoding="utf-8",
+        )
+        R.stage(
+            "research",
+            "done",
+            f"{len(res['pages'])} articles ({res['status']}), {len(res['images'])} free images"
+            + (f", {len(res['notes'])} source warnings" if res["notes"] else ""),
+        )
         check()
         # ------------------------------------------------ 3-4. script + fact status
         from . import studio_script as SS
+
         R.stage("script", "running")
         fiction = False
         if o["script_mode"] in ("user", "improve") and o["user_script"].strip():
@@ -181,8 +264,13 @@ def run(opts, callback=None, cancel_event=None):
         (proj / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")
         if o.get("_plan_rows"):
             from .director import plan_markdown
-            (proj / "creative_plan.md").write_text(plan_markdown(o["_plan_rows"], _title(o["topic"], lang), o.get("prod_style", "Hybrid Automatic"),
-                                                                 o.get("intensity", "Professional")), encoding="utf-8")
+
+            (proj / "creative_plan.md").write_text(
+                plan_markdown(
+                    o["_plan_rows"], _title(o["topic"], lang), o.get("prod_style", "Hybrid Automatic"), o.get("intensity", "Professional")
+                ),
+                encoding="utf-8",
+            )
             kinds = {}
             for r in o["_plan_rows"]:
                 kinds[r["technique"]] = kinds.get(r["technique"], 0) + 1
@@ -202,12 +290,17 @@ def run(opts, callback=None, cancel_event=None):
                 R.cb({"type": "preview_frame", "path": m[9:]})
                 return
             R.msg(m)
+
         R.stage("subtitles", "running")
         R.stage("render", "running")
         rep = STY.run(story, out_dir=proj, callback=cb, narration=None if clips else "none", voice_clips=clips or None, cancel=cancel_event)
         R.stage("subtitles", "done", f"{rep.get('subtitle_lines', '?')} subtitle lines")
         R.stage("audio", "done", rep.get("music", ""))
-        R.stage("render", "done", f"{rep['frames']} frames, {W}x{H}" + (f", {len(rep['corrections'])} scene(s) auto-corrected" if rep.get("corrections") else ""))
+        R.stage(
+            "render",
+            "done",
+            f"{rep['frames']} frames, {W}x{H}" + (f", {len(rep['corrections'])} scene(s) auto-corrected" if rep.get("corrections") else ""),
+        )
         report["warnings"] += rep.get("corrections", [])
         check()
         # ------------------------------------------------ 11. QC
@@ -218,8 +311,12 @@ def run(opts, callback=None, cancel_event=None):
         if problems:
             R.stage("qc", "failed", "; ".join(problems)[:300])
             raise StudioError("Quality control failed: " + "; ".join(problems))
-        R.stage("qc", "done", f"{rep['frames']} frames, {rep['container_duration']} s, {rep['audio_tracks']} audio tracks, "
-                              f"motion ≥ {rep.get('min_motion_per_second', '?')}")
+        R.stage(
+            "qc",
+            "done",
+            f"{rep['frames']} frames, {rep['container_duration']} s, {rep['audio_tracks']} audio tracks, "
+            f"motion ≥ {rep.get('min_motion_per_second', '?')}",
+        )
         # ------------------------------------------------ 12. export
         R.stage("export", "running")
         seo = _seo(o, an, script, res, fiction, H > W, report)
@@ -257,26 +354,32 @@ def run(opts, callback=None, cancel_event=None):
 
 # ---------------------------------------------------------------------------------------------- helpers
 def _no_sources_message(lang):
-    return {"en": "No reliable source was found for this topic, so a factual video cannot be made without inventing facts.\n"
-                  "Options: rephrase the topic, choose another language for research, or choose Script mode 'User-provided script' "
-                  "(tick 'This is fiction' for an invented story - it will be clearly labelled as fiction).",
-            "fr": "Aucune source fiable n'a été trouvée : impossible de faire une vidéo factuelle sans inventer des faits.\n"
-                  "Options : reformulez le sujet, choisissez une autre langue, ou le mode de script « Script fourni » "
-                  "(cochez « Fiction » pour une histoire inventée, clairement signalée comme fiction).",
-            "ar": "لم يتم العثور على مصادر موثوقة لهذا الموضوع، ولا يمكن إنتاج فيديو واقعي دون اختلاق معلومات.\n"
-                  "الخيارات: أعد صياغة الموضوع، أو اختر لغة أخرى، أو استخدم وضع «نص من المستخدم» (مع تحديد «خيال» لقصة مُختلَقة تُعرض بوضوح كخيال)."}[lang]
+    return {
+        "en": "No reliable source was found for this topic, so a factual video cannot be made without inventing facts.\n"
+        "Options: rephrase the topic, choose another language for research, or choose Script mode 'User-provided script' "
+        "(tick 'This is fiction' for an invented story - it will be clearly labelled as fiction).",
+        "fr": "Aucune source fiable n'a été trouvée : impossible de faire une vidéo factuelle sans inventer des faits.\n"
+        "Options : reformulez le sujet, choisissez une autre langue, ou le mode de script « Script fourni » "
+        "(cochez « Fiction » pour une histoire inventée, clairement signalée comme fiction).",
+        "ar": "لم يتم العثور على مصادر موثوقة لهذا الموضوع، ولا يمكن إنتاج فيديو واقعي دون اختلاق معلومات.\n"
+        "الخيارات: أعد صياغة الموضوع، أو اختر لغة أخرى، أو استخدم وضع «نص من المستخدم» (مع تحديد «خيال» لقصة مُختلَقة تُعرض بوضوح كخيال).",
+    }[lang]
 
 
 def _ollama(prompt, report):
     from . import scriptwriter as sw
+
     model = sw.ollama_available()
     if not model:
         return None
     import urllib.request
+
     try:
-        req = urllib.request.Request("http://127.0.0.1:11434/api/generate",
-                                     data=json.dumps({"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0.2}}).encode(),
-                                     headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(
+            "http://127.0.0.1:11434/api/generate",
+            data=json.dumps({"model": model, "prompt": prompt, "stream": False, "options": {"temperature": 0.2}}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=300) as r:
             return json.loads(r.read().decode()).get("response", "").strip()
     except Exception as e:  # noqa: BLE001
@@ -286,6 +389,7 @@ def _ollama(prompt, report):
 
 def _translate_fallback(res, an, dur, o, R, report):
     from . import studio_script as SS
+
     en = dict(an, lang="en")
     src = SS.from_research(res, en, dur)
     names = {"fr": "French", "ar": "Modern Standard Arabic"}
@@ -298,29 +402,40 @@ def _translate_fallback(res, an, dur, o, R, report):
             if l["role"] == "outro":
                 out.append({**l, "text": SS.TXT["question" if an["category"] == "mystery" else "cta"][an["lang"]]})
                 continue
-            tr = _ollama(f"Translate into {names.get(an['lang'], an['lang'])}. Keep every name, number and date exactly. "
-                         f"Output only the translation.\n\n{l['text']}", report)
+            tr = _ollama(
+                f"Translate into {names.get(an['lang'], an['lang'])}. Keep every name, number and date exactly. "
+                f"Output only the translation.\n\n{l['text']}",
+                report,
+            )
             if not tr:
                 break
             out.append({**l, "text": tr.splitlines()[0].strip(), "translated_from": l["text"]})
         else:
             report["warnings"].append("script translated from English sources by the local AI model - please proofread")
             return {"lang": an["lang"], "lines": out, "mode": "research (translated)", "words": sum(len(x["text"].split()) for x in out)}
-    raise StudioError({"fr": "Les sources trouvées sont seulement en anglais et aucun modèle local de traduction (Ollama) n'est installé.\n"
-                             "Options : choisir l'anglais, fournir votre propre script en français, ou installer Ollama (gratuit, local).",
-                       "ar": "المصادر المتوفرة باللغة الإنجليزية فقط، ولا يوجد نموذج ترجمة محلي (Ollama).\n"
-                             "الخيارات: اختيار الإنجليزية، أو إدخال نصك العربي، أو تثبيت Ollama (مجاني ومحلي)."}.get(an["lang"], "No sources in this language."))
+    raise StudioError(
+        {
+            "fr": "Les sources trouvées sont seulement en anglais et aucun modèle local de traduction (Ollama) n'est installé.\n"
+            "Options : choisir l'anglais, fournir votre propre script en français, ou installer Ollama (gratuit, local).",
+            "ar": "المصادر المتوفرة باللغة الإنجليزية فقط، ولا يوجد نموذج ترجمة محلي (Ollama).\n"
+            "الخيارات: اختيار الإنجليزية، أو إدخال نصك العربي، أو تثبيت Ollama (مجاني ومحلي).",
+        }.get(an["lang"], "No sources in this language.")
+    )
 
 
 def _improve(script, o, R, report):
     txt = "\n".join(l["text"] for l in script["lines"])
-    better = _ollama("Improve this video narration for clarity and rhythm. Same language. Do not add any new facts, names, numbers or "
-                     "quotes. Keep it about the same length. Output only the narration, one sentence per line.\n\n" + txt, report)
+    better = _ollama(
+        "Improve this video narration for clarity and rhythm. Same language. Do not add any new facts, names, numbers or "
+        "quotes. Keep it about the same length. Output only the narration, one sentence per line.\n\n" + txt,
+        report,
+    )
     if not better:
         report["warnings"].append("'Improve existing script' needs the optional local AI model (Ollama); the script was used as written.")
         R.msg("Ollama not available - using your script as written")
         return script
     from .studio_script import from_user_text
+
     return {**from_user_text(better, script["lang"], script.get("fiction")), "mode": "user (improved)"}
 
 
@@ -347,6 +462,7 @@ def _fact_status(script, res):
 
 def _download_images(images, folder, R, report, check):
     from PIL import Image
+
     out = []
     for i, im in enumerate(images):
         check()
@@ -368,6 +484,7 @@ def _voice(script, an, o, proj, R, report, dur, check):
     """Synthesise each line (Piper, language-matched voice) and pack them on the timeline."""
     from . import voices
     from .studio_script import WPS
+
     lang = an["lang"]
     lines = script["lines"]
     if o["narration"] == "none":
@@ -375,7 +492,7 @@ def _voice(script, an, o, proj, R, report, dur, check):
         return None, _pack(lines, durs, dur, "none (voice-over ready, timed for reading speed)")
     name = o["narration"] if o["narration"] not in ("auto", "", None) else voices.choose(lang, o["gender"])
     if name and voices.voice_language(name) != lang:
-        name = voices.choose(lang, o["gender"])           # a voice picked for another language is never used
+        name = voices.choose(lang, o["gender"])  # a voice picked for another language is never used
     if not name:
         # no voice for this language yet: download a free one with a clear licence automatically (one time)
         safe = [n for n, v in voices.CATALOG.items() if v["lang"] == lang and (not v.get("warning") or o.get("accept_unclear_voice"))]
@@ -383,14 +500,16 @@ def _voice(script, an, o, proj, R, report, dur, check):
         g = [n for n in safe if voices.CATALOG[n]["gender"] == o.get("gender")]
         pick = (g or safe or [None])[0]
         if pick:
-            R.msg(f"No {voices.LANG_NAMES.get(lang, lang)} voice installed - downloading the free voice {pick} "
-                  f"({voices.CATALOG[pick]['license']}), one time only...")
+            R.msg(
+                f"No {voices.LANG_NAMES.get(lang, lang)} voice installed - downloading the free voice {pick} "
+                f"({voices.CATALOG[pick]['license']}), one time only..."
+            )
             try:
                 voices.install(pick)
                 name = pick
                 report["warnings"].append(f"voice {pick} was downloaded automatically")
             except Exception as e:  # noqa: BLE001
-                raise StudioError(f"Could not download the voice {pick} ({e}).\n\n" + voices.missing_voice_message(lang))
+                raise StudioError(f"Could not download the voice {pick} ({e}).\n\n" + voices.missing_voice_message(lang)) from e
         else:
             raise StudioError(voices.missing_voice_message(lang))
     info = voices.CATALOG.get(name, {})
@@ -399,15 +518,18 @@ def _voice(script, an, o, proj, R, report, dur, check):
     if info.get("credit"):
         report["voice_credit"] = info["credit"]
     from .tts import TTS
+
     tts = TTS(voice=name, length_scale=round(1.0 / max(0.6, float(o["speed"])), 3), engine="piper")
     if not tts.engine.startswith("piper"):
         raise StudioError("Piper is not available, so no narration can be generated. Run setup.bat or choose 'No narration'.")
     from .story import synth_line
+
     st = {"voice_pitch": 0.94 if info.get("gender") == "male" else 1.0}
     vdir = proj / "voice"
     vdir.mkdir(exist_ok=True)
     # several sentences are synthesised at the same time (each Piper run is a separate process)
     from concurrent.futures import ThreadPoolExecutor
+
     clips = [vdir / f"line_{i + 1:03d}.wav" for i in range(len(lines))]
     durs = [0.0] * len(lines)
     finished = [0]
@@ -418,6 +540,7 @@ def _voice(script, an, o, proj, R, report, dur, check):
         finished[0] += 1
         R.partial("voice", finished[0] / len(lines))
         return i, d
+
     with ThreadPoolExecutor(max_workers=4) as ex:
         for i, d in ex.map(one, range(len(lines))):
             durs[i] = d
@@ -425,10 +548,14 @@ def _voice(script, an, o, proj, R, report, dur, check):
     total = lambda: sum(durs) + 0.3 * len(durs) + 0.6
     while total() > dur - 0.4 and any(l["role"] == "body" for l in lines):
         k = max(i for i, l in enumerate(lines) if l["role"] == "body")
-        lines.pop(k); durs.pop(k); clips.pop(k)
+        lines.pop(k)
+        durs.pop(k)
+        clips.pop(k)
         report["warnings"].append("a body sentence was removed so the narration fits the duration")
     if total() > dur:
-        raise StudioError(f"The narration ({total():.1f} s) is longer than the video ({dur:.0f} s). Shorten the script or choose a longer duration.")
+        raise StudioError(
+            f"The narration ({total():.1f} s) is longer than the video ({dur:.0f} s). Shorten the script or choose a longer duration."
+        )
     timing = _pack(lines, durs, dur, f"Piper {name} · {sum(durs):.1f} s of speech")
     timing["voice"] = name
     return [(timing["starts"][i], str(c)) for i, c in enumerate(clips)], timing
@@ -462,8 +589,12 @@ def _plan(script, an, res, imgs, o, W, H, dur, timing, fiction, world):
     if o.get("prod_style", "Hybrid Automatic") != "Classic Studio":
         return _plan_director(script, an, res, imgs, o, W, H, dur, timing, fiction, world, bounds, sub_y)
     scenes, used = [], {}
-    kb_patterns = [{"z0": 1.0, "z1": 1.22, "x0": 0.42, "x1": 0.58}, {"z0": 1.24, "z1": 1.04, "y0": 0.40, "y1": 0.58},
-                   {"z0": 1.06, "z1": 1.26, "x0": 0.62, "x1": 0.40, "y0": 0.52, "y1": 0.44}, {"z0": 1.2, "z1": 1.0, "x0": 0.56, "x1": 0.44}]
+    kb_patterns = [
+        {"z0": 1.0, "z1": 1.22, "x0": 0.42, "x1": 0.58},
+        {"z0": 1.24, "z1": 1.04, "y0": 0.40, "y1": 0.58},
+        {"z0": 1.06, "z1": 1.26, "x0": 0.62, "x1": 0.40, "y0": 0.52, "y1": 0.44},
+        {"z0": 1.2, "z1": 1.0, "x0": 0.56, "x1": 0.44},
+    ]
     title_text = _title(o["topic"], lang)
     for i in range(len(bounds) - 1):
         a, b = bounds[i], bounds[i + 1]
@@ -472,38 +603,103 @@ def _plan(script, an, res, imgs, o, W, H, dur, timing, fiction, world):
         sc = {"start": a, "end": b, "sub_style": "cinema", "sub_y": sub_y}
         texts = []
         if i == 0:
-            texts.append({"text": title_text, "t_in": 0.0, "t_out": min(3.0, b - a - 0.1), "y": 0.17 if H > W else 0.16,
-                          "size": 78 if H > W else 70, "glow": True, "fade": 0.15, "grow": 0.02})
+            texts.append(
+                {
+                    "text": title_text,
+                    "t_in": 0.0,
+                    "t_out": min(3.0, b - a - 0.1),
+                    "y": 0.17 if H > W else 0.16,
+                    "size": 78 if H > W else 70,
+                    "glow": True,
+                    "fade": 0.15,
+                    "grow": 0.02,
+                }
+            )
         if fiction:
-            texts.append({"text": "▌" + {"en": "FICTION", "fr": "FICTION", "ar": "قصة خيالية"}[lang], "t_in": 0.0, "y": 0.065, "size": 34, "bold": True,
-                          "color": [255, 200, 80], "grow": 0.0, "fade": 0.01})
-        use_map = (cat == "geography" and res.get("subject_coord") and world is not None and (i % 3 == 1 or (i == 0 and not imgs)))
-        intro_cycle = {"mystery": ["flash", "blur", "glitch"], "storytelling": ["flash", "blur", "glitch"],
-                       "history": ["leak", "punch", "blur"], "science": ["punch", "flash", "leak"]}.get(cat, ["punch", "leak", "flash"])
+            texts.append(
+                {
+                    "text": "▌" + {"en": "FICTION", "fr": "FICTION", "ar": "قصة خيالية"}[lang],
+                    "t_in": 0.0,
+                    "y": 0.065,
+                    "size": 34,
+                    "bold": True,
+                    "color": [255, 200, 80],
+                    "grow": 0.0,
+                    "fade": 0.01,
+                }
+            )
+        use_map = cat == "geography" and res.get("subject_coord") and world is not None and (i % 3 == 1 or (i == 0 and not imgs))
+        intro_cycle = {
+            "mystery": ["flash", "blur", "glitch"],
+            "storytelling": ["flash", "blur", "glitch"],
+            "history": ["leak", "punch", "blur"],
+            "science": ["punch", "flash", "leak"],
+        }.get(cat, ["punch", "leak", "flash"])
         intro = intro_cycle[i % len(intro_cycle)] if i > 0 else "punch"
         if use_map:
             lat, lon = res["subject_coord"]
-            sc.update({"type": "map", "view": [lon, lat, 14 if H > W else 22], "from_view": [lon, lat, 50 if i == 0 else 24],
-                       "highlights": [{"a3": [res["countries"][0]], "pulse": True}] if res.get("countries") else [],
-                       "theme": "historical" if cat == "history" else None})
+            sc.update(
+                {
+                    "type": "map",
+                    "view": [lon, lat, 14 if H > W else 22],
+                    "from_view": [lon, lat, 50 if i == 0 else 24],
+                    "highlights": [{"a3": [res["countries"][0]], "pulse": True}] if res.get("countries") else [],
+                    "theme": "historical" if cat == "history" else None,
+                }
+            )
             if sc["theme"] is None:
                 sc.pop("theme")
         elif imgs:
             # each image at most 3 times (always with a different framing), then atmospheric cards
             pick = min(range(len(imgs)), key=lambda k: (used.get(k, 0), (k - i) % len(imgs)))
             if used.get(pick, 0) >= 3:
-                sc.update({"type": "noir", "shot": "atmos", "noir": {"palette": palette, "texts": texts + _keyword_card(lines, i, an, b - a, H > W),
-                                                                     "handheld": 1.0, "zoom": [[0, 1.0], [8, 1.12]], "intro": intro}})
+                sc.update(
+                    {
+                        "type": "noir",
+                        "shot": "atmos",
+                        "noir": {
+                            "palette": palette,
+                            "texts": texts + _keyword_card(lines, i, an, b - a, H > W),
+                            "handheld": 1.0,
+                            "zoom": [[0, 1.0], [8, 1.12]],
+                            "intro": intro,
+                        },
+                    }
+                )
             else:
                 used[pick] = used.get(pick, 0) + 1
                 o.setdefault("_used_images", set()).add(imgs[pick]["page"])
-                sc.update({"type": "noir", "shot": "photo",
-                           "noir": {"image": imgs[pick]["path"], "kb": kb_patterns[(i + used[pick]) % len(kb_patterns)], "grade": grade,
-                                    "saturation": 0.85 if cat in ("mystery", "storytelling") else 1.0, "grain": 0.18, "vignette": 0.55,
-                                    "handheld": 0.35, "texts": texts, "intro": intro}})
+                sc.update(
+                    {
+                        "type": "noir",
+                        "shot": "photo",
+                        "noir": {
+                            "image": imgs[pick]["path"],
+                            "kb": kb_patterns[(i + used[pick]) % len(kb_patterns)],
+                            "grade": grade,
+                            "saturation": 0.85 if cat in ("mystery", "storytelling") else 1.0,
+                            "grain": 0.18,
+                            "vignette": 0.55,
+                            "handheld": 0.35,
+                            "texts": texts,
+                            "intro": intro,
+                        },
+                    }
+                )
         else:
-            sc.update({"type": "noir", "shot": "atmos", "noir": {"palette": palette, "texts": texts + _keyword_card(lines, i, an, b - a, H > W),
-                                                                 "handheld": 1.0, "zoom": [[0, 1.0], [8, 1.12]], "intro": intro}})
+            sc.update(
+                {
+                    "type": "noir",
+                    "shot": "atmos",
+                    "noir": {
+                        "palette": palette,
+                        "texts": texts + _keyword_card(lines, i, an, b - a, H > W),
+                        "handheld": 1.0,
+                        "zoom": [[0, 1.0], [8, 1.12]],
+                        "intro": intro,
+                    },
+                }
+            )
         scenes.append(sc)
     # merge any dropped tiny interval into the previous scene so the timeline is continuous
     for k in range(1, len(scenes)):
@@ -518,14 +714,30 @@ def _plan(script, an, res, imgs, o, W, H, dur, timing, fiction, world):
     mood = an["music"]
     if lang == "ar" and cat == "history":
         mood = "hijaz"
-    story = {"title": title_text, "folder": "", "file_name": "final_video", "lang": lang, "lang3": {"en": "eng", "fr": "fra", "ar": "ara"}[lang],
-             "format": [W, H], "fps": 30, "duration": dur, "qc_motion": True,
-             "output_names": {"srt": f"subtitles_{lang}.srt", "script": f"narration_{lang}"},
-             "music_mood": mood if o["music"] else "suspense", "music_rise": [0.2, 0.9], "music_fade_out": 1.2,
-             "music_lufs": -16 if timing["desc"].startswith("none") else -20, "music_gain_db": 0 if o["music"] else -60,
-             "rain": [[0, 0.5], [dur, 0.7]] if (cat in ("mystery", "storytelling") and o["sfx"]) else None, "rain_gain": 0.10,
-             "narration_engine": "piper" if not timing["desc"].startswith("none") else "none", "voice": timing.get("voice", ""),
-             "scenes": scenes, "narration": narration, "sfx": sfx}
+    story = {
+        "title": title_text,
+        "folder": "",
+        "file_name": "final_video",
+        "lang": lang,
+        "lang3": {"en": "eng", "fr": "fra", "ar": "ara"}[lang],
+        "format": [W, H],
+        "fps": 30,
+        "duration": dur,
+        "qc_motion": True,
+        "output_names": {"srt": f"subtitles_{lang}.srt", "script": f"narration_{lang}"},
+        "music_mood": mood if o["music"] else "suspense",
+        "music_rise": [0.2, 0.9],
+        "music_fade_out": 1.2,
+        "music_lufs": -16 if timing["desc"].startswith("none") else -20,
+        "music_gain_db": 0 if o["music"] else -60,
+        "rain": [[0, 0.5], [dur, 0.7]] if (cat in ("mystery", "storytelling") and o["sfx"]) else None,
+        "rain_gain": 0.10,
+        "narration_engine": "piper" if not timing["desc"].startswith("none") else "none",
+        "voice": timing.get("voice", ""),
+        "scenes": scenes,
+        "narration": narration,
+        "sfx": sfx,
+    }
     if not story["rain"]:
         story.pop("rain")
     return story
@@ -533,6 +745,7 @@ def _plan(script, an, res, imgs, o, W, H, dur, timing, fiction, world):
 
 def _plan_director(script, an, res, imgs, o, W, H, dur, timing, fiction, world, bounds, sub_y):
     from . import director as D
+
     lines = script["lines"]
     lang, cat = an["lang"], an["category"]
     title_text = _title(o["topic"], lang)
@@ -540,14 +753,24 @@ def _plan_director(script, an, res, imgs, o, W, H, dur, timing, fiction, world, 
     for sc in scenes:
         sc.update({"sub_style": "cinema", "sub_y": sub_y})
         if fiction and sc["type"] == "noir":
-            sc["noir"].setdefault("texts", []).append({"text": "▌" + {"en": "FICTION", "fr": "FICTION", "ar": "قصة خيالية"}[lang], "t_in": 0.0,
-                                                       "y": 0.065, "size": 34, "bold": True, "color": [255, 200, 80], "grow": 0.0, "fade": 0.01})
+            sc["noir"].setdefault("texts", []).append(
+                {
+                    "text": "▌" + {"en": "FICTION", "fr": "FICTION", "ar": "قصة خيالية"}[lang],
+                    "t_in": 0.0,
+                    "y": 0.065,
+                    "size": 34,
+                    "bold": True,
+                    "color": [255, 200, 80],
+                    "grow": 0.0,
+                    "fade": 0.01,
+                }
+            )
         if sc["type"] == "noir" and sc["shot"] == "photo":
             used = sc["noir"]["image"]
             o.setdefault("_used_images", set()).update(im["page"] for im in imgs if im["path"] == used)
         for key in ("image", "images"):
             v = (sc.get("noir") or {}).get(key)
-            for pth in (v if isinstance(v, list) else [v] if v else []):
+            for pth in v if isinstance(v, list) else [v] if v else []:
                 o.setdefault("_used_images", set()).update(im["page"] for im in imgs if im["path"] == pth)
     scenes[0]["start"], scenes[-1]["end"] = 0.0, dur
     o["_plan_rows"] = rows
@@ -560,20 +783,41 @@ def _plan_director(script, an, res, imgs, o, W, H, dur, timing, fiction, world, 
     mood = an["music"]
     if lang == "ar" and cat == "history":
         mood = "hijaz"
-    story = {"title": title_text, "folder": "", "file_name": "final_video", "lang": lang, "lang3": {"en": "eng", "fr": "fra", "ar": "ara"}[lang],
-             "format": [W, H], "fps": 30, "duration": dur, "qc_motion": True,
-             "output_names": {"srt": f"subtitles_{lang}.srt", "script": f"narration_{lang}"},
-             "music_mood": mood if o["music"] else "suspense", "music_rise": [0.2, 0.9], "music_fade_out": 1.2,
-             "music_lufs": -16 if timing["desc"].startswith("none") else -20, "music_gain_db": 0 if o["music"] else -60,
-             "narration_engine": "piper" if not timing["desc"].startswith("none") else "none", "voice": timing.get("voice", ""),
-             "scenes": scenes, "narration": narration, "sfx": sfx}
+    story = {
+        "title": title_text,
+        "folder": "",
+        "file_name": "final_video",
+        "lang": lang,
+        "lang3": {"en": "eng", "fr": "fra", "ar": "ara"}[lang],
+        "format": [W, H],
+        "fps": 30,
+        "duration": dur,
+        "qc_motion": True,
+        "output_names": {"srt": f"subtitles_{lang}.srt", "script": f"narration_{lang}"},
+        "music_mood": mood if o["music"] else "suspense",
+        "music_rise": [0.2, 0.9],
+        "music_fade_out": 1.2,
+        "music_lufs": -16 if timing["desc"].startswith("none") else -20,
+        "music_gain_db": 0 if o["music"] else -60,
+        "narration_engine": "piper" if not timing["desc"].startswith("none") else "none",
+        "voice": timing.get("voice", ""),
+        "scenes": scenes,
+        "narration": narration,
+        "sfx": sfx,
+    }
     if cat in ("mystery", "storytelling") and o["sfx"]:
         story.update({"rain": [[0, 0.5], [dur, 0.7]], "rain_gain": 0.10})
     return story
 
 
-ACCENTS = {"mystery": [120, 200, 255], "history": [246, 186, 72], "science": [72, 220, 230], "geography": [120, 220, 150],
-           "documentary": [246, 186, 72], "storytelling": [255, 110, 90]}
+ACCENTS = {
+    "mystery": [120, 200, 255],
+    "history": [246, 186, 72],
+    "science": [72, 220, 230],
+    "geography": [120, 220, 150],
+    "documentary": [246, 186, 72],
+    "storytelling": [255, 110, 90],
+}
 
 
 def _keyword_card(lines, i, an, dur, vertical):
@@ -591,10 +835,30 @@ def _keyword_card(lines, i, an, dur, vertical):
     if not word:
         return []
     col = ACCENTS.get(an["category"], [246, 186, 72])
-    return [{"text": word, "t_in": 0.25, "t_out": max(0.8, dur - 0.2), "y": 0.40 if vertical else 0.42, "size": 150 if vertical else 130,
-             "color": col, "glow": True, "fade": 0.4, "grow": 0.025},
-            {"text": "———", "t_in": 0.5, "t_out": max(0.8, dur - 0.2), "y": 0.49 if vertical else 0.55, "size": 40, "color": col,
-             "glow": False, "fade": 0.5, "grow": 0.0}]
+    return [
+        {
+            "text": word,
+            "t_in": 0.25,
+            "t_out": max(0.8, dur - 0.2),
+            "y": 0.40 if vertical else 0.42,
+            "size": 150 if vertical else 130,
+            "color": col,
+            "glow": True,
+            "fade": 0.4,
+            "grow": 0.025,
+        },
+        {
+            "text": "———",
+            "t_in": 0.5,
+            "t_out": max(0.8, dur - 0.2),
+            "y": 0.49 if vertical else 0.55,
+            "size": 40,
+            "color": col,
+            "glow": False,
+            "fade": 0.5,
+            "grow": 0.0,
+        },
+    ]
 
 
 def _extra_qc(story, proj, lang, dur):
@@ -610,6 +874,7 @@ def _extra_qc(story, proj, lang, dur):
     if lang == "ar":
         from .render import style as S
         from .render.arabic_shaper import visual
+
         if not S.RAQM and visual("بسم") == "بسم":
             problems.append("no Arabic shaping available - Arabic letters would be disconnected")
     if story["narration"] and story["narration"][-1]["end"] > dur:
@@ -632,8 +897,10 @@ def _seo(o, an, script, res, fiction, shorts, report):
     used_pages = o.get("_used_images") or set()
     used_imgs = [s for s in res.get("sources", []) if s["type"].startswith("image by") and s["url"] in used_pages]
     if used_imgs:
-        L += ["", SEO["images"][lang] + ":"] + [f"- {s['title'].replace('Wikimedia Commons - ', '')} — {s['type'][9:]} — {s['license']} — {s['url']}"
-                                               for s in used_imgs[: o["max_images"]]]
+        L += ["", SEO["images"][lang] + ":"] + [
+            f"- {s['title'].replace('Wikimedia Commons - ', '')} — {s['type'][9:]} — {s['license']} — {s['url']}"
+            for s in used_imgs[: o["max_images"]]
+        ]
     L += ["", SEO["music"][lang]]
     if report.get("voice_credit"):
         L.append(report["voice_credit"])
@@ -643,10 +910,30 @@ def _seo(o, an, script, res, fiction, shorts, report):
 
 def _thumbnail(proj, imgs, title, an, W, H):
     from .render import noir as N
-    spec = {"shot": "photo" if imgs else "atmos", "frames": 1, "id": 0,
-            "noir": {"image": imgs[0]["path"] if imgs else None, "kb": {"z0": 1.08, "z1": 1.08}, "palette": an["category"],
-                     "handheld": 0.0, "grain": 0.15, "texts": [{"text": title, "t_in": -1, "y": 0.2 if H > W else 0.22,
-                                                               "size": 96 if H > W else 90, "glow": True, "grow": 0.0, "fade": 0.01}]}}
+
+    spec = {
+        "shot": "photo" if imgs else "atmos",
+        "frames": 1,
+        "id": 0,
+        "noir": {
+            "image": imgs[0]["path"] if imgs else None,
+            "kb": {"z0": 1.08, "z1": 1.08},
+            "palette": an["category"],
+            "handheld": 0.0,
+            "grain": 0.15,
+            "texts": [
+                {
+                    "text": title,
+                    "t_in": -1,
+                    "y": 0.2 if H > W else 0.22,
+                    "size": 96 if H > W else 90,
+                    "glow": True,
+                    "grow": 0.0,
+                    "fade": 0.01,
+                }
+            ],
+        },
+    }
     try:
         f = next(N.noir_frames(spec, W, H, 30, times=[0.0]))
         f.convert("RGB").save(proj / "thumbnail.png")

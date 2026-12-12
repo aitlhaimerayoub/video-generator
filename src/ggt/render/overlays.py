@@ -1,4 +1,5 @@
 """Screen-space graphics: text sprites, labels, cards, charts, subtitles, vignette."""
+
 import math
 from functools import lru_cache
 
@@ -30,8 +31,16 @@ def text_sprite(txt, font_name, size, color=S.TEXT, stroke=0, shadow=True, track
         sh = sh.filter(ImageFilter.GaussianBlur(max(2, size * 0.12)))
         img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), sh)
     d = ImageDraw.Draw(img)
-    _draw_text(d, (pad - b[0], pad - b[1]), txt, fnt, S.rgba(color), tracking, stroke,
-               stroke_fill=S.rgba(stroke_fill) if stroke_fill else (5, 10, 20, 230))
+    _draw_text(
+        d,
+        (pad - b[0], pad - b[1]),
+        txt,
+        fnt,
+        S.rgba(color),
+        tracking,
+        stroke,
+        stroke_fill=S.rgba(stroke_fill) if stroke_fill else (5, 10, 20, 230),
+    )
     return img
 
 
@@ -82,7 +91,12 @@ def dot_sprite(radius, color, ring=True):
     if ring:
         d.ellipse((c - R * ss, c - R * ss, c + R * ss, c + R * ss), fill=S.rgba(color, 40))
         d.ellipse((c - radius * 2 * ss, c - radius * 2 * ss, c + radius * 2 * ss, c + radius * 2 * ss), fill=S.rgba(color, 70))
-    d.ellipse((c - radius * ss, c - radius * ss, c + radius * ss, c + radius * ss), fill=S.rgba(color, 255), outline=(255, 255, 255, 255), width=max(1, int(radius * 0.35 * ss)))
+    d.ellipse(
+        (c - radius * ss, c - radius * ss, c + radius * ss, c + radius * ss),
+        fill=S.rgba(color, 255),
+        outline=(255, 255, 255, 255),
+        width=max(1, int(radius * 0.35 * ss)),
+    )
     return img.reduce(ss)
 
 
@@ -143,13 +157,24 @@ def subtitle_sprite(txt, W, H, style="dark", hi=-1):
     padx, pady = int(size * 0.7), int(size * 0.38)
     bw, bh = tw + 2 * padx, lh * len(lines) + 2 * pady - int(size * 0.18)
     parchment = style == "parchment"
-    img = rounded_box(bw, bh, int(size * 0.35), (246, 236, 210, 238) if parchment else (4, 8, 16, 165),
-                      outline=(78, 50, 30, 255) if parchment else None, width=2 if parchment else 0)
+    img = rounded_box(
+        bw,
+        bh,
+        int(size * 0.35),
+        (246, 236, 210, 238) if parchment else (4, 8, 16, 165),
+        outline=(78, 50, 30, 255) if parchment else None,
+        width=2 if parchment else 0,
+    )
     d = ImageDraw.Draw(img)
     for i, l in enumerate(lines):
         lw = fnt.getlength(l, **kw)
-        d.text(((bw - lw) / 2, pady + i * lh - size * (0.30 if ar else 0.08)), l, font=fnt,
-               fill=(70, 44, 26, 255) if parchment else (250, 250, 250, 255), **kw)
+        d.text(
+            ((bw - lw) / 2, pady + i * lh - size * (0.30 if ar else 0.08)),
+            l,
+            font=fnt,
+            fill=(70, 44, 26, 255) if parchment else (250, 250, 250, 255),
+            **kw,
+        )
     return img
 
 
@@ -163,7 +188,7 @@ def _subtitle_cinema(txt, W, H, hi=-1):
     fnt = S.font(S.FONT_AR_TITLE if ar else S.FONT_HEAD, size)
     kw = S.text_kwargs(txt)
     lines = wrap(txt, fnt, int(W * 0.86))
-    while len(lines) > 2 and size > 24:          # never drop words: shrink until it fits on two lines
+    while len(lines) > 2 and size > 24:  # never drop words: shrink until it fits on two lines
         size = int(size * 0.92)
         fnt = S.font(S.FONT_AR_TITLE if ar else S.FONT_HEAD, size)
         lines = wrap(txt, fnt, int(W * 0.86))
@@ -194,6 +219,7 @@ def _subtitle_cinema(txt, W, H, hi=-1):
 def chunk_subtitles(text, t0, t1, W, H, max_chars=None):
     """Split a sentence into balanced on-screen chunks (<= 2 lines) and distribute timing by length."""
     import math as _m
+
     max_chars = max_chars or (84 if W >= H else 52)
     words = text.split()
     n = max(1, _m.ceil(len(text) / max_chars))
@@ -209,7 +235,8 @@ def chunk_subtitles(text, t0, t1, W, H, max_chars=None):
                 continue
             punct = w.endswith((",", ";", ":", "."))
             if (length >= target * (0.7 if punct else 1.0)) or nxt > max_chars:
-                chunks.append(" ".join(cur)); cur = []
+                chunks.append(" ".join(cur))
+                cur = []
     if cur:
         chunks.append(" ".join(cur))
     total = sum(len(c) for c in chunks) or 1
@@ -261,7 +288,9 @@ def bar_chart(W, H, title, items, t, highlight_name=None):
         bw = int(bar_max * v / vmax * k)
         if bw > 2:
             d.rounded_rectangle((lab_w, y + int(8 * u), lab_w + bw, y + int(44 * u)), int(6 * u), fill=S.rgba(col, 235))
-        d.text((lab_w + bw + int(14 * u), y + int(10 * u)), short_number(v * k), font=S.font(S.FONT_HEAD, int(26 * u)), fill=S.rgba(S.TEXT_DIM))
+        d.text(
+            (lab_w + bw + int(14 * u), y + int(10 * u)), short_number(v * k), font=S.font(S.FONT_HEAD, int(26 * u)), fill=S.rgba(S.TEXT_DIM)
+        )
     return img
 
 
@@ -411,10 +440,20 @@ def unit_sprite(label, color, u, wscale=1.0):
     d = ImageDraw.Draw(img)
     x0 = (W - bw) / 2 * ss
     y0 = (Hh - bh - 4 * u) * ss
-    d.rounded_rectangle((x0, y0, x0 + bw * ss, y0 + bh * ss), int(8 * u * ss), fill=color + (215,), outline=(255, 255, 255, 230), width=int(2 * u * ss))
+    d.rounded_rectangle(
+        (x0, y0, x0 + bw * ss, y0 + bh * ss), int(8 * u * ss), fill=color + (215,), outline=(255, 255, 255, 230), width=int(2 * u * ss)
+    )
     # crossed-lines cavalry/infantry style mark
-    d.line([(x0 + 10 * u * ss, y0 + 8 * u * ss), (x0 + bw * ss - 10 * u * ss, y0 + bh * ss - 8 * u * ss)], fill=(255, 255, 255, 200), width=int(2 * u * ss))
-    d.line([(x0 + 10 * u * ss, y0 + bh * ss - 8 * u * ss), (x0 + bw * ss - 10 * u * ss, y0 + 8 * u * ss)], fill=(255, 255, 255, 200), width=int(2 * u * ss))
+    d.line(
+        [(x0 + 10 * u * ss, y0 + 8 * u * ss), (x0 + bw * ss - 10 * u * ss, y0 + bh * ss - 8 * u * ss)],
+        fill=(255, 255, 255, 200),
+        width=int(2 * u * ss),
+    )
+    d.line(
+        [(x0 + 10 * u * ss, y0 + bh * ss - 8 * u * ss), (x0 + bw * ss - 10 * u * ss, y0 + 8 * u * ss)],
+        fill=(255, 255, 255, 200),
+        width=int(2 * u * ss),
+    )
     small = img.reduce(ss)
     dd = ImageDraw.Draw(small)
     tw = fnt.getlength(label, **kw)

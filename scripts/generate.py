@@ -4,12 +4,13 @@ Examples
   python scripts/generate.py "Egypt: How the Nile Shaped a Nation"
   python scripts/generate.py "Why Chile Is So Long" --minutes 3 --format shorts
 """
+
 import argparse
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from ggt import config, pipeline  # noqa: E402
+from ggt import pipeline  # noqa: E402
 
 FMT = {"youtube": (1920, 1080), "shorts": (1080, 1920), "preview": (1280, 720)}
 
@@ -21,8 +22,12 @@ if __name__ == "__main__":
     ap.add_argument("--voice", default=None)
     ap.add_argument("--detail", choices=["50m", "10m"], default="50m")
     ap.add_argument("--no-llm", action="store_true")
-    ap.add_argument("--narration", choices=["piper", "none"], default="piper",
-                    help="none = no synthetic voice; the video is timed for your own voice-over")
+    ap.add_argument(
+        "--narration",
+        choices=["piper", "none"],
+        default="piper",
+        help="none = no synthetic voice; the video is timed for your own voice-over",
+    )
     a = ap.parse_args()
 
     def cb(ev):
@@ -32,9 +37,18 @@ if __name__ == "__main__":
             print("           " + ev["msg"], flush=True)
         elif ev["type"] == "error":
             print(ev["trace"], flush=True)
+
     try:
-        rep = pipeline.run(a.topic, int(a.minutes * 60), FMT[a.format], voice=a.voice, detail=a.detail, use_llm=not a.no_llm, callback=cb,
-                           narration_mode=a.narration)
+        rep = pipeline.run(
+            a.topic,
+            int(a.minutes * 60),
+            FMT[a.format],
+            voice=a.voice,
+            detail=a.detail,
+            use_llm=not a.no_llm,
+            callback=cb,
+            narration_mode=a.narration,
+        )
     except Exception as e:
         print(f"\nFAILED: {e.__class__.__name__}: {e}", flush=True)
         sys.exit(1)

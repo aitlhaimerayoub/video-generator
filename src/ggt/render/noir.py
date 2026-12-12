@@ -7,6 +7,7 @@ vignette and a cold colour grade. Driven by a scene spec of type "noir":
     {"type": "noir", "shot": "bedroom" | "man_bed" | "phone" | "hallway" | "door" | "black",
      "noir": {... shot parameters and timed events ...}}
 """
+
 import math
 from functools import lru_cache
 
@@ -14,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageChops
 
 from . import style as S
-from ..util import ease_in_out_cubic, ease_out_cubic, lerp
+from ..util import ease_in_out_cubic, lerp
 
 PHONE_BLUE = (150, 190, 255)
 
@@ -152,11 +153,27 @@ def silhouette(h, pose="stand", rim=(120, 150, 210), rim_side=1, phone=True, pho
     hr = 78 * s
     body = []
     if pose == "sit":
-        body = [(cx - 150 * s, 330 * s), (cx + 150 * s, 330 * s), (cx + 175 * s, 640 * s), (cx + 230 * s, 650 * s),
-                (cx + 260 * s, 760 * s), (cx - 260 * s, 760 * s), (cx - 175 * s, 640 * s)]
+        body = [
+            (cx - 150 * s, 330 * s),
+            (cx + 150 * s, 330 * s),
+            (cx + 175 * s, 640 * s),
+            (cx + 230 * s, 650 * s),
+            (cx + 260 * s, 760 * s),
+            (cx - 260 * s, 760 * s),
+            (cx - 175 * s, 640 * s),
+        ]
     else:
-        body = [(cx - 150 * s, 330 * s), (cx + 150 * s, 330 * s), (cx + 130 * s, 640 * s), (cx + 95 * s, 1040 * s),
-                (cx + 20 * s, 1040 * s), (cx, 700 * s), (cx - 20 * s, 1040 * s), (cx - 95 * s, 1040 * s), (cx - 130 * s, 640 * s)]
+        body = [
+            (cx - 150 * s, 330 * s),
+            (cx + 150 * s, 330 * s),
+            (cx + 130 * s, 640 * s),
+            (cx + 95 * s, 1040 * s),
+            (cx + 20 * s, 1040 * s),
+            (cx, 700 * s),
+            (cx - 20 * s, 1040 * s),
+            (cx - 95 * s, 1040 * s),
+            (cx - 130 * s, 640 * s),
+        ]
     body = [(x, 330 * s + (y - 330 * s) * br) for x, y in body]
     neck = (cx - 38 * s, head_c[1] + hr * 0.6, cx + 38 * s, 345 * s)
     sh = (cx - 190 * s, 290 * s, cx + 190 * s, 420 * s)
@@ -173,6 +190,7 @@ def silhouette(h, pose="stand", rim=(120, 150, 210), rim_side=1, phone=True, pho
         if arm:
             dr.line(arm, fill=col, width=int(62 * s + 2 * g), joint="curve")
             dr.ellipse((px - 34 * s - g, py - 20 * s - g, px + 34 * s + g, py + 58 * s + g), fill=col)
+
     # rim light: lighter copy shifted toward the light, then the dark body on top
     rimimg = Image.new("RGBA", img.size, (0, 0, 0, 0))
     shape(ImageDraw.Draw(rimimg), rim + (255,), grow=int(5 * s))
@@ -202,7 +220,7 @@ def set_bedroom(W, H):
     img.alpha_composite(sky, (int(wx0), int(wy0)))
     rng = np.random.default_rng(4)
     x = wx0
-    while x < wx1:                                         # distant buildings with a few lit windows
+    while x < wx1:  # distant buildings with a few lit windows
         bw = rng.uniform(50, 120)
         bh = rng.uniform(0.15, 0.45) * (wy1 - wy0)
         d.rectangle((x, wy1 - bh, min(wx1, x + bw), wy1), fill=(8, 10, 18))
@@ -216,9 +234,9 @@ def set_bedroom(W, H):
     d.line([(wx0, (wy0 + wy1) / 2), (wx1, (wy0 + wy1) / 2)], fill=(20, 22, 30), width=12)
     # bed (right) and nightstand (left-centre)
     d.rounded_rectangle((W * 0.42, H * 0.58, W * 1.1, H * 0.78), 40, fill=(22, 26, 38))
-    d.rounded_rectangle((W * 0.47, H * 0.53, W * 0.80, H * 0.61), 40, fill=(34, 38, 52))       # pillow
+    d.rounded_rectangle((W * 0.47, H * 0.53, W * 0.80, H * 0.61), 40, fill=(34, 38, 52))  # pillow
     d.polygon([(W * 0.42, H * 0.66), (W * 1.1, H * 0.62), (W * 1.1, H * 0.80), (W * 0.42, H * 0.80)], fill=(26, 30, 44))  # duvet
-    d.rectangle((W * 0.05, H * 0.62, W * 0.38, H * 0.64), fill=(30, 24, 22))                   # nightstand top
+    d.rectangle((W * 0.05, H * 0.62, W * 0.38, H * 0.64), fill=(30, 24, 22))  # nightstand top
     d.rectangle((W * 0.07, H * 0.64, W * 0.36, H * 0.86), fill=(18, 14, 14))
     d.rectangle((0, H * 0.86, W, H), fill=(8, 8, 12))
     return _blur(img, 1.5)
@@ -228,11 +246,11 @@ def set_bedroom(W, H):
 def set_hallway(W, H):
     img = _vgrad(W, H, (12, 14, 22), (5, 6, 10)).convert("RGBA")
     d = ImageDraw.Draw(img)
-    vx, vy = W * 0.52, H * 0.42                             # vanishing point
+    vx, vy = W * 0.52, H * 0.42  # vanishing point
     d.polygon([(0, H * 0.83), (W, H * 0.83), (vx + W * 0.10, vy + H * 0.12), (vx - W * 0.10, vy + H * 0.12)], fill=(14, 13, 16))  # floor
-    d.polygon([(0, 0), (W, 0), (vx + W * 0.10, vy - H * 0.13), (vx - W * 0.10, vy - H * 0.13)], fill=(9, 10, 15))                 # ceiling
-    d.polygon([(0, 0), (vx - W * 0.10, vy - H * 0.13), (vx - W * 0.10, vy + H * 0.12), (0, H * 0.83)], fill=(18, 20, 30))         # left wall
-    d.polygon([(W, 0), (vx + W * 0.10, vy - H * 0.13), (vx + W * 0.10, vy + H * 0.12), (W, H * 0.83)], fill=(15, 16, 24))          # right wall
+    d.polygon([(0, 0), (W, 0), (vx + W * 0.10, vy - H * 0.13), (vx - W * 0.10, vy - H * 0.13)], fill=(9, 10, 15))  # ceiling
+    d.polygon([(0, 0), (vx - W * 0.10, vy - H * 0.13), (vx - W * 0.10, vy + H * 0.12), (0, H * 0.83)], fill=(18, 20, 30))  # left wall
+    d.polygon([(W, 0), (vx + W * 0.10, vy - H * 0.13), (vx + W * 0.10, vy + H * 0.12), (W, H * 0.83)], fill=(15, 16, 24))  # right wall
     # end door
     d.rectangle((vx - W * 0.07, vy - H * 0.10, vx + W * 0.07, vy + H * 0.12), fill=(26, 20, 18))
     d.rectangle((vx - W * 0.07, vy + H * 0.115, vx + W * 0.07, vy + H * 0.12), fill=(140, 110, 70))  # light under door
@@ -247,11 +265,13 @@ def hallway_windows(W, H):
     vx, vy = W * 0.52, H * 0.42
     out = []
     for a, b in ((0.02, 0.30), (0.38, 0.62)):
+
         def p(u, v):
             x = lerp(0, vx - W * 0.10, u)
             top = lerp(H * 0.10, vy - H * 0.10, u)
             bot = lerp(H * 0.55, vy + H * 0.05, u)
             return (x, lerp(top, bot, v))
+
         out.append([p(a, 0), p(b, 0), p(b, 1), p(a, 1)])
     return out
 
@@ -260,16 +280,16 @@ def hallway_windows(W, H):
 def set_door(W, H):
     img = _vgrad(W, H, (16, 14, 14), (6, 6, 8)).convert("RGBA")
     d = ImageDraw.Draw(img)
-    d.rectangle((W * 0.10, 0, W * 0.98, H * 0.92), fill=(42, 30, 24))                 # door leaf
+    d.rectangle((W * 0.10, 0, W * 0.98, H * 0.92), fill=(42, 30, 24))  # door leaf
     rng = np.random.default_rng(8)
-    for i in range(70):                                                                # wood grain
+    for i in range(70):  # wood grain
         x = rng.uniform(W * 0.10, W * 0.98)
         d.line([(x, 0), (x + rng.uniform(-20, 20), H * 0.92)], fill=(36 + rng.integers(0, 10), 26, 20), width=int(rng.integers(2, 6)))
-    for (x0, y0, x1, y1) in ((0.18, 0.05, 0.88, 0.40), (0.18, 0.47, 0.88, 0.86)):     # panels
+    for x0, y0, x1, y1 in ((0.18, 0.05, 0.88, 0.40), (0.18, 0.47, 0.88, 0.86)):  # panels
         d.rectangle((W * x0, H * y0, W * x1, H * y1), outline=(28, 20, 16), width=14)
         d.rectangle((W * x0 + 14, H * y0 + 14, W * x1 - 14, H * y1 - 14), outline=(56, 42, 32), width=4)
-    d.rectangle((0, 0, W * 0.10, H), fill=(14, 13, 15))                                # frame / wall
-    d.rectangle((0, H * 0.92, W, H), fill=(10, 9, 10))                                 # floor
+    d.rectangle((0, 0, W * 0.10, H), fill=(14, 13, 15))  # frame / wall
+    d.rectangle((0, H * 0.92, W, H), fill=(10, 9, 10))  # floor
     return _blur(img, 1.0)
 
 
@@ -279,16 +299,26 @@ def door_handle(W, H, angle, lit=1.0):
     plate = Image.new("RGBA", (int(160 * s), int(420 * s)), (0, 0, 0, 0))
     d = ImageDraw.Draw(plate)
     d.rounded_rectangle((0, 0, plate.width - 1, plate.height - 1), int(40 * s), fill=(120, 104, 80, 255))
-    d.rounded_rectangle((8 * s, 8 * s, plate.width - 9 * s, plate.height - 9 * s), int(36 * s), outline=(170, 150, 115, 255), width=int(4 * s))
-    d.ellipse((plate.width / 2 - 22 * s, 290 * s, plate.width / 2 + 22 * s, 334 * s), fill=(20, 16, 12, 255))       # keyhole
-    d.polygon([(plate.width / 2 - 8 * s, 320 * s), (plate.width / 2 + 8 * s, 320 * s), (plate.width / 2 + 4 * s, 370 * s), (plate.width / 2 - 4 * s, 370 * s)], fill=(20, 16, 12, 255))
-    C = int(640 * s)                                   # square canvas, pivot at the centre
+    d.rounded_rectangle(
+        (8 * s, 8 * s, plate.width - 9 * s, plate.height - 9 * s), int(36 * s), outline=(170, 150, 115, 255), width=int(4 * s)
+    )
+    d.ellipse((plate.width / 2 - 22 * s, 290 * s, plate.width / 2 + 22 * s, 334 * s), fill=(20, 16, 12, 255))  # keyhole
+    d.polygon(
+        [
+            (plate.width / 2 - 8 * s, 320 * s),
+            (plate.width / 2 + 8 * s, 320 * s),
+            (plate.width / 2 + 4 * s, 370 * s),
+            (plate.width / 2 - 4 * s, 370 * s),
+        ],
+        fill=(20, 16, 12, 255),
+    )
+    C = int(640 * s)  # square canvas, pivot at the centre
     lever = Image.new("RGBA", (2 * C, 2 * C), (0, 0, 0, 0))
     ld = ImageDraw.Draw(lever)
     ld.ellipse((C - 60 * s, C - 60 * s, C + 60 * s, C + 60 * s), fill=(150, 132, 100, 255))
     ld.rounded_rectangle((C - 540 * s, C - 26 * s, C + 10 * s, C + 26 * s), int(26 * s), fill=(160, 140, 106, 255))
     ld.line([(C - 530 * s, C - 16 * s), (C - 10 * s, C - 16 * s)], fill=(225, 210, 170, 200), width=int(6 * s))
-    lever = lever.rotate(angle, Image.Resampling.BICUBIC)   # lever points left; positive angle = pressed down
+    lever = lever.rotate(angle, Image.Resampling.BICUBIC)  # lever points left; positive angle = pressed down
     if lit < 1:
         lever = ImageEnhance.Brightness(lever).enhance(lit)
         plate = ImageEnhance.Brightness(plate).enhance(lit)
@@ -308,17 +338,23 @@ def phone_ui(W, H, mode, t, p):
     img = Image.new("RGBA", (pw + 80, ph + 80), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     ox, oy = 40, 40
-    d.rounded_rectangle((ox, oy, ox + pw, oy + ph), int(110 * s), fill=(14, 14, 18, 255))           # body
+    d.rounded_rectangle((ox, oy, ox + pw, oy + ph), int(110 * s), fill=(14, 14, 18, 255))  # body
     sx0, sy0, sx1, sy1 = ox + 22 * s, oy + 22 * s, ox + pw - 22 * s, oy + ph - 22 * s
     scr = _vgrad(int(sx1 - sx0), int(sy1 - sy0), (24, 30, 52), (8, 10, 20)).convert("RGBA")
     mask = Image.new("L", scr.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, scr.width - 1, scr.height - 1), int(90 * s), fill=255)
     sd = ImageDraw.Draw(scr)
     cw = scr.width
-    f_small, f_mid, f_big, f_huge = _font(S.FONT_LABEL, int(36 * s)), _font(S.FONT_SEMI, int(52 * s)), _font(S.FONT_HEAD, int(78 * s)), _font(S.FONT_TITLE, int(200 * s))
+    f_small, f_mid, f_big, f_huge = (
+        _font(S.FONT_LABEL, int(36 * s)),
+        _font(S.FONT_SEMI, int(52 * s)),
+        _font(S.FONT_HEAD, int(78 * s)),
+        _font(S.FONT_TITLE, int(200 * s)),
+    )
 
     def ctext(y, txt, fnt, col=(240, 244, 255, 255)):
         sd.text(((cw - fnt.getlength(txt)) / 2, y), txt, font=fnt, fill=col)
+
     sd.text((48 * s, 30 * s), p.get("status_time", "03:00"), font=f_small, fill=(230, 230, 240, 255))
     sd.rounded_rectangle((cw - 120 * s, 38 * s, cw - 60 * s, 66 * s), int(6 * s), outline=(230, 230, 240, 255), width=int(3 * s))
     sd.rectangle((cw - 115 * s, 43 * s, cw - 92 * s, 61 * s), fill=(230, 80, 70, 255))
@@ -345,8 +381,13 @@ def phone_ui(W, H, mode, t, p):
                 if ic == "accept":
                     sd.ellipse((bx - R * 1.5, 1180 * s - R * 1.5, bx + R * 1.5, 1180 * s + R * 1.5), fill=col + (int(60 * pulse),))
                 sd.ellipse((bx - R, 1180 * s - R, bx + R, 1180 * s + R), fill=col + (255,))
-                sd.arc((bx - R * 0.5, 1180 * s - R * 0.45, bx + R * 0.5, 1180 * s + R * 0.55), 200 if ic == "accept" else 20, 340 if ic == "accept" else 160,
-                       fill=(255, 255, 255, 255), width=int(14 * s))
+                sd.arc(
+                    (bx - R * 0.5, 1180 * s - R * 0.45, bx + R * 0.5, 1180 * s + R * 0.55),
+                    200 if ic == "accept" else 20,
+                    340 if ic == "accept" else 160,
+                    fill=(255, 255, 255, 255),
+                    width=int(14 * s),
+                )
         else:
             el = int(p.get("timer_from", 0) + t)
             ctext(860 * s, f"{el // 60:02d}:{el % 60:02d}", f_mid, (120, 220, 150, 255))
@@ -391,7 +432,9 @@ def phone_ui(W, H, mode, t, p):
     img.alpha_composite(scr, (int(sx0), int(sy0)))
     # glass reflection
     ref = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(ref).polygon([(ox + pw * 0.55, oy), (ox + pw * 0.85, oy), (ox + pw * 0.25, oy + ph), (ox - pw * 0.05, oy + ph)], fill=(255, 255, 255, 14))
+    ImageDraw.Draw(ref).polygon(
+        [(ox + pw * 0.55, oy), (ox + pw * 0.85, oy), (ox + pw * 0.25, oy + ph), (ox - pw * 0.05, oy + ph)], fill=(255, 255, 255, 14)
+    )
     img.alpha_composite(ref)
     return img
 
@@ -404,7 +447,7 @@ def hand_under_phone(W, H, img_w, img_h):
     d = ImageDraw.Draw(hand)
     bx, by = 100, 0
     col = (16, 14, 16, 255)
-    for k in range(3):                                                                                   # fingertips on the left edge
+    for k in range(3):  # fingertips on the left edge
         y = by + img_h * (0.60 + k * 0.075)
         d.rounded_rectangle((bx - 30 * s, y, bx + 46 * s, y + 62 * s), int(31 * s), fill=col)
     d.rounded_rectangle((bx + img_w - 40 * s, by + img_h * 0.66, bx + img_w + 40 * s, by + img_h * 0.86), int(40 * s), fill=col)  # thumb
@@ -432,8 +475,12 @@ def photo_canvas(path, W, H, margin=1.22):
     return bg, "fit"
 
 
-GRADES = {"cold": ((40, 70, 120), 0.10, 0.80), "warm": ((150, 100, 50), 0.10, 0.95), "neutral": ((0, 0, 0), 0.0, 1.0),
-          "night": ((20, 40, 90), 0.18, 0.65)}
+GRADES = {
+    "cold": ((40, 70, 120), 0.10, 0.80),
+    "warm": ((150, 100, 50), 0.10, 0.95),
+    "neutral": ((0, 0, 0), 0.0, 1.0),
+    "night": ((20, 40, 90), 0.18, 0.65),
+}
 
 
 @lru_cache(maxsize=12)
@@ -451,7 +498,7 @@ def _photo(P, W, H, t, dur):
     can, mode = photo_graded(P["image"], W, H, P.get("grade", "neutral"), round(P.get("saturation", 1.0), 2))
     kb = P.get("kb", {})
     lin = min(1.0, t / max(0.1, dur))
-    k = 0.75 * lin + 0.25 * ease_in_out_cubic(lin)        # nearly linear: no frozen first/last second
+    k = 0.75 * lin + 0.25 * ease_in_out_cubic(lin)  # nearly linear: no frozen first/last second
     z = lerp(kb.get("z0", 1.0), kb.get("z1", 1.12), k)
     hh = P.get("handheld", 0.0)
     cx = (lerp(kb.get("x0", 0.5), kb.get("x1", 0.5), k) + math.sin(t * 0.9 + 1.3) * 0.004 * hh) * can.width
@@ -479,8 +526,12 @@ def _fog_layers(W, H, seed=0):
 
 
 def _atmos(P, W, H, t):
-    top, bot = {"mystery": ((14, 18, 34), (2, 3, 8)), "history": ((40, 28, 18), (8, 6, 4)), "science": ((6, 20, 40), (1, 4, 12)),
-                "geography": ((10, 30, 44), (2, 8, 14))}.get(P.get("palette", "mystery"), ((14, 18, 34), (2, 3, 8)))
+    top, bot = {
+        "mystery": ((14, 18, 34), (2, 3, 8)),
+        "history": ((40, 28, 18), (8, 6, 4)),
+        "science": ((6, 20, 40), (1, 4, 12)),
+        "geography": ((10, 30, 44), (2, 8, 14)),
+    }.get(P.get("palette", "mystery"), ((14, 18, 34), (2, 3, 8)))
     f = _vgrad(W, H, top, bot).convert("RGBA")
     for i, lay in enumerate(_fog_layers(W, H)):
         off = int((t * (45 + 30 * i)) % W)
@@ -488,7 +539,7 @@ def _atmos(P, W, H, t):
     rng = np.random.default_rng(5)
     pts = rng.uniform(0, 1, (60, 3))
     d = ImageDraw.Draw(f)
-    for x, y, sp in pts:                                    # slow floating dust
+    for x, y, sp in pts:  # slow floating dust
         yy = (y - t * 0.03 * (0.5 + sp)) % 1.0
         x = (x + 0.01 * math.sin(t * 0.8 + sp * 9)) % 1.0
         a = int(60 + 120 * sp)
@@ -503,9 +554,7 @@ def noir_frames(spec, W, H, fps, times=None):
     P = dict(spec.get("noir", {}))
     N = spec["frames"]
     P["_dur"] = N / fps
-    grains = grain_bank(W, H)
     vig = vignette(W, H, P.get("vignette", 0.8))
-    rng = np.random.default_rng(spec.get("id", 0))
     for i, t in enumerate(times if times is not None else [k / fps for k in range(N)]):
         f = _draw_shot(sh, P, W, H, t)
         # lightning: white-blue flash, brightens everything briefly
@@ -571,11 +620,11 @@ def _intro(g, kind, t, W, H):
     """Short transition at the start of a scene (the cut itself stays frame-exact)."""
     if not kind or t >= INTRO_LEN:
         return g
-    k = 1 - t / INTRO_LEN                      # 1 -> 0
+    k = 1 - t / INTRO_LEN  # 1 -> 0
     if kind == "flash":
-        g.alpha_composite(Image.new("RGBA", g.size, (255, 255, 255, int(230 * k ** 2))))
+        g.alpha_composite(Image.new("RGBA", g.size, (255, 255, 255, int(230 * k**2))))
     elif kind == "punch":
-        z = 1 + 0.14 * k ** 2
+        z = 1 + 0.14 * k**2
         cw, ch = W / z, H / z
         g = g.resize((W, H), Image.Resampling.BILINEAR, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
     elif kind == "blur":
@@ -594,8 +643,8 @@ def _intro(g, kind, t, W, H):
         for _ in range(int(10 * k) + 1):
             y0 = rng.integers(0, H - 20)
             hgt = rng.integers(8, 60)
-            arr[y0:y0 + hgt] = np.roll(arr[y0:y0 + hgt], int(rng.integers(-60, 60) * k), axis=1)
-        arr[..., 0] = np.roll(arr[..., 0], int(12 * k), axis=1)          # red/blue split
+            arr[y0 : y0 + hgt] = np.roll(arr[y0 : y0 + hgt], int(rng.integers(-60, 60) * k), axis=1)
+        arr[..., 0] = np.roll(arr[..., 0], int(12 * k), axis=1)  # red/blue split
         arr[..., 2] = np.roll(arr[..., 2], -int(12 * k), axis=1)
         g = Image.fromarray(arr, "RGBA")
     return g
@@ -621,14 +670,22 @@ def _draw_text(frame, W, H, c, t):
     fnt = _font((S.FONT_AR_TITLE if ar else S.FONT_TITLE) if c.get("bold", True) else (S.FONT_AR_BODY if ar else S.FONT_SEMI), size)
     kw = S.text_kwargs(c["text"])
     from . import overlays as O
+
     lines = O.wrap(c["text"], fnt, W * 0.86)
     lh = int(size * (1.45 if ar else 1.15))
     img = Image.new("RGBA", (W, lh * len(lines) + 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for j, l in enumerate(lines):
         x = (W - fnt.getlength(l, **kw)) / 2
-        d.text((x, 10 + j * lh - (size * 0.25 if ar else 0)), l, font=fnt, fill=tuple(c.get("color", (255, 255, 255))) + (255,),
-               stroke_width=max(2, size // 22), stroke_fill=(0, 0, 0, 255), **kw)
+        d.text(
+            (x, 10 + j * lh - (size * 0.25 if ar else 0)),
+            l,
+            font=fnt,
+            fill=tuple(c.get("color", (255, 255, 255))) + (255,),
+            stroke_width=max(2, size // 22),
+            stroke_fill=(0, 0, 0, 255),
+            **kw,
+        )
     if c.get("glow"):
         gl = _blur(img, 14)
         img = Image.alpha_composite(gl, img)
@@ -667,6 +724,7 @@ def _phone_bg(W, H):
 def _draw_shot(sh, P, W, H, t):
     if sh.startswith("mg_"):
         from . import motion
+
         return motion.draw(sh, P, W, H, t, P.get("_dur", 5.0))
     if sh == "photo":
         return _photo(P, W, H, t, P.get("_dur", 5.0))
@@ -709,9 +767,10 @@ def _draw_shot(sh, P, W, H, t):
         box = (W * 0.08 + 18, H * 0.10 + 18, W * 0.62 - 18, H * 0.46 - 18)
         draw_rain(f, box, t, seed=2, alpha=0.8)
         f.alpha_composite(glass_drops(int(box[2] - box[0]), int(box[3] - box[1]), 2), (int(box[0]), int(box[1])))
-        f = _blur(f, 5)                                                     # shallow depth of field: room soft, man sharp
-        m, (px, py) = silhouette(int(H * 0.62), "sit", rim=(110, 140, 210), rim_side=-1, phone=True,
-                                 phone_on=_keys(P.get("phone_on", []), t, 1.0), t=t)
+        f = _blur(f, 5)  # shallow depth of field: room soft, man sharp
+        m, (px, py) = silhouette(
+            int(H * 0.62), "sit", rim=(110, 140, 210), rim_side=-1, phone=True, phone_on=_keys(P.get("phone_on", []), t, 1.0), t=t
+        )
         mx, my = W * 0.55 - m.width / 2, H * 0.30
         f.alpha_composite(m, (int(mx), int(my)))
         return f
@@ -751,8 +810,10 @@ def _draw_shot(sh, P, W, H, t):
             ImageDraw.Draw(f).line(poly + [poly[0]], fill=(10, 10, 14, 255), width=12)
             # window light falling on the floor
             fl = Image.new("RGBA", f.size, (0, 0, 0, 0))
-            ImageDraw.Draw(fl).polygon([(poly[3][0] + 80, H * 0.86), (poly[2][0] + 140, H * 0.80), (poly[2][0] + 260, H * 0.86)],
-                                       fill=(90, 110, 160, int(40 + 120 * lf)))
+            ImageDraw.Draw(fl).polygon(
+                [(poly[3][0] + 80, H * 0.86), (poly[2][0] + 140, H * 0.80), (poly[2][0] + 260, H * 0.86)],
+                fill=(90, 110, 160, int(40 + 120 * lf)),
+            )
             f.alpha_composite(_blur(fl, 20))
         m, _ = silhouette(int(H * P.get("man_h", 0.52)), "stand", rim=(100, 125, 190), rim_side=-1, phone=True, t=t)
         mx = W * P.get("man_x", 0.56) - m.width / 2
@@ -767,12 +828,12 @@ def _draw_shot(sh, P, W, H, t):
         plate, lever = door_handle(W, H, ang, P.get("handle_lit", 1.0))
         px, py = W * 0.70, H * 0.46
         f.alpha_composite(plate, (int(px - plate.width / 2), int(py - 110 * W / 1080)))
-        s = W / 1080
         f.alpha_composite(lever, (int(px - lever.width / 2), int(py - lever.height / 2)))
         f.alpha_composite(_door_coldlight(W, H))
         if P.get("man"):
-            m, _ = silhouette(int(H * 1.05), "recoil", rim=(100, 125, 190), rim_side=1, phone=True, t=t,
-                              phone_on=_keys(P.get("phone_on", []), t, 1.0))
+            m, _ = silhouette(
+                int(H * 1.05), "recoil", rim=(100, 125, 190), rim_side=1, phone=True, t=t, phone_on=_keys(P.get("phone_on", []), t, 1.0)
+            )
             mx = W * _keys(P.get("man_x", []), t, -0.2) - m.width / 2
             f.alpha_composite(m, (int(mx), int(H * 0.08)))
         return f
