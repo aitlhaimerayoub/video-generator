@@ -1,7 +1,7 @@
 """Thumbnail (1080x1920) for « L'appel venu de l'au-delà… » using the noir renderer."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PIL import Image, ImageDraw, ImageFilter
 from ggt import config
 from ggt.render import noir as N, style as S

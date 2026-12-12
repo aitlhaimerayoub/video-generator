@@ -1,11 +1,11 @@
-"""Render a hand-authored story. Usage: make_story_video.py stories/<file>.json [--no-voice]
+"""Render a hand-authored story. Usage: python scripts/make_story_video.py stories/<file>.json [--no-voice]
 
 Stories with "narration_engine": "piper" are narrated with a local Piper voice; --no-voice forces a voice-over-ready render."""
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ggt import story  # noqa: E402
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 - Double-click `run_app.bat` (unchanged). The dashboard now opens in **Studio** mode.
 - `Engine` → *Studio (any topic, EN/FR/AR)* = new multi-category, multilingual pipeline.
   *Classic geography (English, maps)* = the original pipeline, untouched.
-- Live test matrix (needs Internet): `run_studio_tests.bat` (add `--long` for the 5-minute landscape test).
+- Live test matrix (needs Internet): `scripts\windows\run_studio_tests.bat` (add `--long` for the 5-minute landscape test).
   Report: `logs\studio_test_report.md`.
 
 ## Install (nothing new to install)

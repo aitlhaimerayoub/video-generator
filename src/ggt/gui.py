@@ -14,10 +14,9 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk, messagebox
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ggt import config, deps  # noqa: E402
-from ggt.pipeline import STAGES  # noqa: E402
-from ggt import studio, voices  # noqa: E402
+from ggt import config, deps
+from ggt.pipeline import STAGES
+from ggt import studio, voices
 
 BG = "#0b1220"
 PANEL = "#111b2e"
@@ -864,5 +863,9 @@ def _open(path):
         subprocess.Popen(["xdg-open", path])
 
 
-if __name__ == "__main__":
+def main():
     App().mainloop()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 # GeoGlobeTales Video Factory - one-time setup for Windows 10/11
 # Installs only free, local tools. No API keys, no subscriptions, nothing uploaded.
-# Run by double-clicking setup.bat (it calls this script with the right options).
+# Run by double-clicking setup.bat in the repository root (it calls this script with the right options).
 param(
     [switch]$WithBlender,      # also install Blender (optional, ~400 MB) via winget
     [switch]$SkipVoices,
@@ -9,7 +9,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # makes Invoke-WebRequest much faster
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+# This script lives in scripts\windows\; the repository root is two levels up.
+$Root = (Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\..")).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force -Path "$Root\logs", "$Root\tools", "$Root\data\ne", "$Root\data\voices", "$Root\output" | Out-Null
 $Log = "$Root\logs\setup_log.txt"
@@ -113,14 +114,14 @@ try {
     $ws = New-Object -ComObject WScript.Shell
     $lnk = $ws.CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\GeoGlobeTales Video Factory.lnk")
     $lnk.TargetPath = "$Root\.venv\Scripts\pythonw.exe"
-    $lnk.Arguments = "`"$Root\app_gui.py`""
+    $lnk.Arguments = "`"$Root\scripts\app_gui.py`""
     $lnk.WorkingDirectory = $Root
     $lnk.IconLocation = "$Root\assets\app.ico"
     $lnk.Save()
 } catch { Write-Host "   (could not create shortcut: $_)" }
 
 Say "Running the dependency check"
-& $VPy "$Root\doctor.py"
+& $VPy "$Root\scripts\doctor.py"
 
 Say "Setup finished. Start the app with the desktop shortcut or run_app.bat" "Green"
 Stop-Transcript | Out-Null

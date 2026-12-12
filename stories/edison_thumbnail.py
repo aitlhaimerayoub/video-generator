@@ -1,7 +1,7 @@
 """Thumbnail for the Edison Short (1080x1920), drawn with the same cartoon engine as the video."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ggt.render import stage as ST
 from ggt.render.characters import Character, place
 from ggt import config

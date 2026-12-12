@@ -8,7 +8,7 @@ scenario: normal | no_wiki | missing_voice | missing_image | render_fail
 import json, shutil, sys, threading, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 from PIL import Image, ImageDraw
 from ggt import config, research_multi as RM, studio
 

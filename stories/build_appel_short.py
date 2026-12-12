@@ -2,8 +2,8 @@
 
 Dark cinematic "noir" shots, local Piper narration (fr_FR-gilles-low, deepened), phone-filtered voice for the
 caller, original suspense score + rain + phone / knock / breath / thunder SFX, large French subtitles.
-Run: make_appel_short.bat (downloads the voice once, then renders), or
-     python make_story_video.py stories/appel_au_dela_fr.json [--no-voice]
+Run: scripts\windows\make_appel_short.bat (downloads the voice once, then renders), or
+     python scripts/make_story_video.py stories/appel_au_dela_fr.json [--no-voice]
 """
 import json
 from pathlib import Path
