@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Engine: Studio, language: French, format: Shorts, duration 0:45
+        2. Topic: ...
+        3. Click Generate
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: Relevant lines from logs/ggt.log or the error dialog. Remove any personal paths if you prefer.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Windows 11, Python 3.12, app version / commit
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Dependency check
+      description: Output of `.venv\Scripts\python.exe scripts\doctor.py --offline`
+      render: text
