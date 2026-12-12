@@ -38,7 +38,7 @@ FONT_THUMB = "Anton-Regular.ttf"
 FONT_AR_TITLE = "DUBAI-BOLD.TTF"
 FONT_AR_BODY = "DUBAI-MEDIUM.TTF"
 FONT_AR_LIGHT = "DUBAI-REGULAR.TTF"
-ARABIC_FONT_DIRS = [r"C:\Windows\Fonts", str(config.FONTS), "/home/claude/winfonts"]
+ARABIC_FONT_DIRS = [r"C:\Windows\Fonts", str(config.FONTS)]
 
 
 def _resolve_font(name):
