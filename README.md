@@ -1,6 +1,6 @@
 # video-generator — GeoGlobeTales Video Factory
 
-[![CI](https://github.com/ayoubtimer/video-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/ayoubtimer/video-generator/actions/workflows/ci.yml)
+[![CI](https://github.com/aitlhaimerayoub/video-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/aitlhaimerayoub/video-generator/actions/workflows/ci.yml)
 
 A Windows desktop studio that turns a topic into a finished, narrated documentary or story video. Everything runs
 **locally and for free**: no subscriptions, no API keys, no cloud generation, and nothing is ever uploaded.
@@ -40,7 +40,7 @@ script and are labelled *FICTION*.
 ## Quick start (Windows)
 
 ```bat
-git clone https://github.com/ayoubtimer/video-generator.git
+git clone https://github.com/aitlhaimerayoub/video-generator.git
 cd video-generator
 setup.bat      :: one time: venv, Python packages, Piper, FFmpeg, public-domain voices, Natural Earth data
 run_app.bat    :: start the desktop app (setup also creates a desktop shortcut)

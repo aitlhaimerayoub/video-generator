@@ -4,7 +4,7 @@
 
 1. Install [Git](https://git-scm.com/) and clone the repository:
    ```bat
-   git clone https://github.com/ayoubtimer/video-generator.git
+   git clone https://github.com/aitlhaimerayoub/video-generator.git
    cd video-generator
    ```
 2. Double-click **`setup.bat`** (5–15 minutes, one time). It runs `scripts\windows\setup.ps1`, which:

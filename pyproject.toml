@@ -30,7 +30,7 @@ tts = ["piper-tts"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
-Repository = "https://github.com/ayoubtimer/video-generator"
+Repository = "https://github.com/aitlhaimerayoub/video-generator"
 
 [tool.setuptools.packages.find]
 where = ["src"]
