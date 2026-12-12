@@ -1,0 +1,8 @@
+Bundled fonts (all free for commercial use, including YouTube videos):
+
+- Inter / Inter Display  (c) The Inter Project Authors, https://github.com/rsms/inter
+  SIL Open Font License 1.1
+- Anton  (c) The Anton Project Authors - SIL Open Font License 1.1 (see OFL-Anton.txt)
+
+The SIL OFL 1.1 lets you use, embed and redistribute these fonts freely,
+including in commercial videos and thumbnails. Full text: https://openfontlicense.org
