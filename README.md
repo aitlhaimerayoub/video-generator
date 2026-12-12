@@ -1,57 +1,129 @@
-# GeoGlobeTales Video Factory
+# video-generator — GeoGlobeTales Video Factory
 
-Type a topic → press **GENERATE VIDEO** → get a finished 1080p geography documentary (MP4), thumbnail,
-subtitles and a YouTube upload kit. Everything runs on your PC. No subscriptions, no API keys, no uploads.
+[![CI](https://github.com/ayoubtimer/video-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/ayoubtimer/video-generator/actions/workflows/ci.yml)
 
-## First time
-1. Double-click **setup.bat** (5–15 min, installs free tools into this folder).
-2. Double-click the **GeoGlobeTales Video Factory** icon on your desktop (or `run_app.bat`).
+A Windows desktop studio that turns a topic into a finished, narrated documentary or story video. Everything runs
+**locally and for free**: no subscriptions, no API keys, no cloud generation, and nothing is ever uploaded.
 
-## Every time
-Type a topic (name a country, region, river or landmark), choose a duration and format, click **GENERATE VIDEO**.
-When it finishes, click **Play final video** or **Open output folder**.
+- **Studio:** any topic (geography, history, mystery, science, true stories, storytelling…). It produces English, French
+  or Arabic videos as YouTube Shorts / TikTok / Reels (9:16), landscape YouTube (16:9) or a custom resolution.
+- **Classic geography:** the original English map documentary pipeline. It renders a 3D globe intro, fly-to camera moves,
+  highlighted borders, rivers, cities and stat cards.
+- **Story mode:** renders a hand-authored script and scene list (`stories/*.json`), for example Arabic history documentaries.
 
-## What you get (in `output\<date>_<topic>\`)
-| File | What it is |
+Research uses free sources (Wikipedia, Wikidata, Wikimedia Commons, World Bank, Natural Earth). Factual scripts are
+**extractive**: every narrated fact comes from a cited source, and invented stories are only made from the user's own
+script and are labelled *FICTION*.
+
+## Features
+
+| Area | What it does |
 |---|---|
-| `<topic>.mp4` | Final video, H.264 + AAC, -14 LUFS loudness (YouTube standard) |
-| `thumbnail.jpg` | 1280×720 thumbnail |
-| `subtitles_en.srt` | Subtitle file to upload to YouTube (subtitles are also burned into the video) |
-| `youtube_upload_kit.txt` | Title options, description with chapters + source credits, tags |
-| `script.md` | Narration with a source link for every sentence taken from Wikipedia |
-| `fact_check.md` | Every fact, which sources agreed, and what was rejected |
-| `production_plan.md` | Scene-by-scene plan (timing, visual type, narration) |
-| `scenes\` | Each scene rendered separately (re-used if you regenerate) |
+| Research | Multilingual Wikipedia + Wikidata + Commons (freely licensed images only), disk cache, retries, off-topic filter |
+| Fact status | Each sentence labelled corroborated / single-source / user-provided; `fact_check.md` report |
+| Creative Director | Chooses a technique per sentence and writes `creative_plan.md` |
+| Motion graphics | Kinetic titles, counters, timelines, bar charts, callouts, parallax, split screen, archival paper, particles, map zooms |
+| Voice | Local [Piper](https://github.com/rhasspy/piper) neural TTS, voice matched to the language; or no narration (timed for your own voice-over) |
+| Subtitles | Burned-in "cinema" captions with word highlighting (EN/FR), Arabic shaping (libraqm or built-in fallback), `.srt` export |
+| Audio | Original procedural music and sound effects (no Content ID issues), voice ducking, -14 LUFS loudness |
+| Rendering | Pillow + NumPy frames piped to FFmpeg (H.264/AAC), scene cache, parallel scene rendering on several CPU cores |
+| Quality control | Frame count, resolution, decode errors, black/static frames, audio tracks, subtitle timing |
+| Export | Final MP4, clean MP4, script, subtitles, SEO text with source and image credits, thumbnail, production report |
 
-## How it works
-1. **Research** – Wikipedia (text), Wikidata (structured facts), World Bank (statistics), Natural Earth (maps).
-2. **Fact-check** – population and area must agree across 2+ independent sources; borders must match both the map geometry and Wikidata; sentences contradicting verified numbers are dropped.
-3. **Script** – fact-based narration tied to visuals. If you install **Ollama** (optional, local), wording is polished but any rewrite that adds a number or name is rejected.
-4. **Voice** – Piper neural TTS with public-domain voices (safe for monetised videos). Falls back to the Windows voice.
-5. **Visuals** – procedural motion graphics: 3D globe intro, fly-to camera moves, glowing country highlights, neighbour sequences, animated rivers, city markers, true-size comparison, stat cards, bar charts, timeline cards, chapter titles.
-6. **Audio** – original ambient score + whooshes/hits synthesised on your PC (no licence issues, no Content ID). Drop your own licensed tracks into `assets\music\` to use them instead.
-7. **Render** – each scene is encoded separately with FFmpeg, then joined and loudness-normalised.
+## Requirements
 
-## Hardware notes (16 GB RAM, AMD GPU)
-Rendering is CPU-based and memory-capped (map layers ≤ ~170 MB each, scenes streamed straight to FFmpeg).
-A 5-minute 1080p video typically takes 10–25 minutes on a modern 6–8-core CPU. Use **Preview 720p** for quick drafts.
+- Windows 10/11 (the desktop app and launchers are Windows-first; the Python core and tests also run on Linux)
+- Python 3.10 or newer
+- FFmpeg (installed by `setup.bat` if missing)
+- Internet for the first setup and for Wikipedia research; rendering itself is offline
 
-## Optional extras
-* `setup.bat -WithBlender` installs Blender (not required – the globe is rendered in Python).
-* QGIS is not required: all GIS processing is done in Python on Natural Earth data.
-* `python generate.py "topic" --minutes 3 --format shorts` – command-line generation.
+## Quick start (Windows)
 
-## Licences & credits (included automatically in each video description)
-Natural Earth (public domain) · Wikipedia text (CC BY-SA 4.0, attributed) · Wikidata (CC0) · World Bank (CC BY 4.0) ·
-Piper voices: public-domain models only · Fonts: Inter & Anton (SIL OFL) · Music/SFX: generated by this app.
-Always review the script and fact-check report before publishing. Videos are **never uploaded automatically**.
+```bat
+git clone https://github.com/ayoubtimer/video-generator.git
+cd video-generator
+setup.bat      :: one time: venv, Python packages, Piper, FFmpeg, public-domain voices, Natural Earth data
+run_app.bat    :: start the desktop app (setup also creates a desktop shortcut)
+```
 
-## Recording your own voice-over (no AI voice)
-* **App:** set *Narration* to **"None - I will record my own voice"**. No TTS runs; the video is timed from a
-  normal reading pace, and `narration_script_timed.txt` lists every line with its start/end time.
-* **Hand-written stories (any language, e.g. Arabic):** describe scenes + narration in a JSON file in `stories\`
-  and run `make_story_video.bat stories\<file>.json`. Output: video with burned-in subtitles, a clean copy
-  (no subtitles, no audio), `subtitles_AR.srt`, the timed script, and a separate music/SFX stem.
-  The MP4 has two audio tracks: 1 = music & SFX (quiet, -24 LUFS), 2 = **empty narration track**.
-* Arabic text uses Windows' built-in **Dubai** font and Pillow's libraqm shaping (checked by `doctor.py`).
-* Scenes are cached: edit one scene in the JSON and only that scene (and any scene fading from it) re-renders.
+Type a topic, choose language, format, duration, production style and narration, then click **Generate**. Results are
+written to `output\<date>_<topic>\`.
+
+### Command line
+
+```bat
+.venv\Scripts\python.exe scripts\generate.py "Why Chile Is So Long" --minutes 3 --format shorts
+.venv\Scripts\python.exe scripts\make_story_video.py stories\appel_au_dela_fr.json
+.venv\Scripts\python.exe scripts\doctor.py            :: dependency check with install hints
+```
+
+## Project structure
+
+```
+video-generator/
+├── src/ggt/               Application package
+│   ├── gui.py             Desktop dashboard (tkinter)
+│   ├── studio.py          Studio pipeline (any topic, EN/FR/AR)
+│   ├── pipeline.py        Classic geography pipeline
+│   ├── story.py           Story mode (hand-authored JSON)
+│   ├── director.py        Creative Director (technique per scene)
+│   ├── research*.py, topic.py, factcheck.py, studio_script.py, scriptwriter.py
+│   ├── tts.py, voices.py, audio.py, compose.py, seo.py, thumbnail.py
+│   └── render/            Frame renderers (maps, globe, motion graphics, noir, stage, overlays…)
+├── scripts/               Entry points: app_gui.py, generate.py, doctor.py, make_story_video.py
+│   └── windows/           setup.ps1 and secondary .bat launchers
+├── stories/               Hand-authored story JSON files and their builder scripts
+├── assets/                Fonts (SIL OFL), app icon; optional licensed music goes in assets/music
+├── tests/                 pytest unit tests, fixtures, offline/live end-to-end harnesses
+├── docs/                  Architecture, installation, configuration, usage, development, Studio notes
+├── setup.bat, run_app.bat One-click setup and launch
+└── pyproject.toml         Metadata, dependencies, pytest and ruff configuration
+```
+
+Runtime folders are created next to the code and are **not** version-controlled: `.venv/`, `data/` (downloaded map data,
+voices, research cache, preferences), `output/`, `logs/` and `tools/` (FFmpeg/Piper binaries).
+
+## Development
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest            # unit tests (Natural Earth tests skip if data/ne is missing)
+ruff check . && ruff format --check .
+python tests/studio_offline.py fr 20 "Shorts 9:16 (1080x1920)" normal   # offline end-to-end render
+```
+
+See [docs/development.md](docs/development.md) for the branch, commit and CI workflow.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): modules, pipelines and data flow
+- [Installation](docs/installation.md): Windows setup, manual setup, Linux
+- [Configuration](docs/configuration.md): environment variables, folders, voices
+- [Usage](docs/usage.md): app, command line, story mode, outputs
+- [Development](docs/development.md): tests, linting, CI, contributing workflow
+- [Studio notes](docs/studio.md): the 12 Studio stages and creative upgrade
+
+## Known limitations
+
+- Factual scripts are extractive, so the wording is encyclopedic. A local Ollama model (optional) can polish or translate it.
+- Visual quality depends on what Wikimedia Commons offers for a topic. There is no paid AI image or video generation.
+- Maps zoom and highlight places but do not animate routes, borders or territorial expansion over time.
+- Bar charts appear only when a sentence gives two comparable values.
+- Arabic captions are highlighted per caption, not per word.
+- The Arabic Piper voice (`ar_JO-kareem-medium`) has no licence stated on its model card, so the app asks before downloading it.
+- Rendering is CPU-only; GPU encoding is not used.
+
+## Data, assets and credits
+
+Natural Earth (public domain) · Wikipedia text (CC BY-SA 4.0, attributed in each video description) · Wikidata (CC0) ·
+World Bank (CC BY 4.0) · Wikimedia Commons images (per-file licence, credited automatically) · Piper voices (licence per
+voice, shown in the app) · Fonts: Inter and Anton (SIL OFL 1.1, see `assets/fonts/`) · Music and SFX: generated by the app.
+
+## Licence
+
+No licence has been chosen yet, so all rights are reserved by the author. A `LICENSE` file will be added once the
+licence is decided.
+
+## Security
+
+Please read [SECURITY.md](SECURITY.md) before reporting a vulnerability.
